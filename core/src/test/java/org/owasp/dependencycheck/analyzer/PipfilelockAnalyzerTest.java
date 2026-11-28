@@ -208,7 +208,9 @@ class PipfilelockAnalyzerTest extends BaseDBTestCase {
                 + "    },\n"
                 + "    \"null-version-pkg\": {\n"
                 + "      \"version\": null\n"
-                + "    }\n"
+                + "    },\n"
+                + "    \"null-entry-pkg\": null,\n"
+                + "    \"scalar-entry-pkg\": \"==1.0.0\"\n"
                 + "  }\n"
                 + "}\n", StandardCharsets.UTF_8);
 
