@@ -103,9 +103,13 @@ public class CarthageAnalyzer extends AbstractFileTypeAnalyzer {
     private static final Pattern CARTFILE_RESOLVED_DEPENDENCY_PATTERN = Pattern.compile("(github|git|binary) \"([^\"]+)\" \"([^\"]+)\"");
 
     /**
-     * The capture group #1 is the actual numerical version.
+     * The capture group #1 is the actual version without an optional leading "v".
      */
-    private static final Pattern CARTFILE_VERSION_PATTERN = Pattern.compile("^v?(\\d+(\\.\\d+){0,4})$");
+    private static final Pattern CARTFILE_VERSION_PATTERN = Pattern.compile(
+            "^v?(\\d+(?:\\.\\d+){0,4}"
+                    + "(?:-(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*)"
+                    + "(?:\\.(?:0|[1-9]\\d*|\\d*[A-Za-z-][0-9A-Za-z-]*))*)?"
+                    + "(?:\\+[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?)$");
 
     /**
      * Capture group #1 is the dependency name.
