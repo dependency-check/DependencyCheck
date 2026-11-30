@@ -736,7 +736,7 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
         }
 
         for (Developer dev : Optional.ofNullable(pom.getDevelopers()).orElse(Collections.emptyList())) {
-            final String devOrgUrl = nullIfInterpolated(dev.getOrganizationUrl())
+            final String devOrgUrl = nullIfInterpolated(dev.getOrganizationUrl());
             if (isNotEmpty(devOrgUrl)) {
                 dependency.addEvidence(EvidenceType.VENDOR, "pom", "developer org URL", devOrgUrl, Confidence.MEDIUM);
                 dependency.addEvidence(EvidenceType.PRODUCT, "pom", "developer org URL", devOrgUrl, Confidence.LOW);
