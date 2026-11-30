@@ -18,10 +18,9 @@
 package org.owasp.dependencycheck.xml.suppression;
 
 import com.google.common.base.Suppliers;
-import org.apache.commons.lang3.builder.EqualsBuilder;
-import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 import javax.annotation.concurrent.ThreadSafe;
+import java.util.Objects;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -131,40 +130,16 @@ public class PropertyType {
 
     //<editor-fold defaultstate="collapsed" desc="standard implementations of hashCode, equals, and toString">
 
-    /**
-     * Default implementation of hashCode.
-     *
-     * @return the hash code
-     */
     @Override
     public int hashCode() {
-        return new HashCodeBuilder(3, 59)
-                .append(value)
-                .append(regex)
-                .append(caseSensitive)
-                .toHashCode();
+        return Objects.hash(value, regex, caseSensitive);
     }
 
-    /**
-     * Default implementation of equals.
-     *
-     * @param obj the object to compare
-     * @return whether the objects are equivalent
-     */
     @Override
-    public boolean equals(Object obj) {
-        if (obj == null || !(obj instanceof PropertyType)) {
-            return false;
-        }
-        if (this == obj) {
-            return true;
-        }
-        final PropertyType rhs = (PropertyType) obj;
-        return new EqualsBuilder()
-                .append(value, rhs.value)
-                .append(regex, rhs.regex)
-                .append(caseSensitive, rhs.caseSensitive)
-                .isEquals();
+    public boolean equals(Object o) {
+        if (!(o instanceof PropertyType)) return false;
+        PropertyType that = (PropertyType) o;
+        return Objects.equals(value, that.value) && regex == that.regex && caseSensitive == that.caseSensitive;
     }
 
     /**
@@ -174,7 +149,11 @@ public class PropertyType {
      */
     @Override
     public String toString() {
-        return "PropertyType{" + "value=" + value + ", regex=" + regex + ", caseSensitive=" + caseSensitive + '}';
+        if (!regex && !caseSensitive) {
+            return value;
+        }
+
+        return (regex && caseSensitive ? "caseSensitiveRegex{" : regex ? "regex{" : "caseSensitive{") + value + "}";
     }
     //</editor-fold>
 }

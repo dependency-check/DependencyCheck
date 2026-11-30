@@ -17,15 +17,17 @@
  */
 package org.owasp.dependencycheck.analyzer;
 
-import java.util.List;
 import org.owasp.dependencycheck.Engine;
-import static org.owasp.dependencycheck.analyzer.AbstractSuppressionAnalyzer.SUPPRESSION_OBJECT_KEY;
 import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.utils.Settings;
 import org.owasp.dependencycheck.xml.suppression.SuppressionRule;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.List;
+
+import static org.owasp.dependencycheck.analyzer.AbstractSuppressionAnalyzer.SUPPRESSION_OBJECT_KEY;
 
 /**
  * Log the unused suppression rules.
@@ -37,7 +39,7 @@ public class UnusedSuppressionRuleAnalyzer extends AbstractAnalyzer {
     /**
      * Exception message.
      */
-    protected static final String EXCEPTION_MSG = "There are %d unused suppression rule(s): check logs.";
+    protected static final String EXCEPTION_MSG = "There are %d unused suppression rule(s) or entries: check logs.";
 
     /**
      * The Logger for use throughout the class.
@@ -84,35 +86,34 @@ public class UnusedSuppressionRuleAnalyzer extends AbstractAnalyzer {
      * @param engine a reference to the ODC engine
      */
     protected void checkUnusedRules(Engine engine) {
-        if (engine.hasObject(SUPPRESSION_OBJECT_KEY)) {
-            @SuppressWarnings("unchecked")
-            final List<SuppressionRule> rules = (List<SuppressionRule>) engine.getObject(SUPPRESSION_OBJECT_KEY);
-            rules.forEach((rule) -> {
-                if (rule.isBase()) {
-                    return;
-                }
-                if (rule.isMatched()) {
-                    final List<String> unusedEntries = rule.getUnusedEntries();
-                    if (!unusedEntries.isEmpty()) {
-                        final String message = String.format("Suppression Rule had unused entries %s: %s", unusedEntries, rule);
+        if (!engine.hasObject(SUPPRESSION_OBJECT_KEY)) {
+            return;
+        }
+        @SuppressWarnings("unchecked") final List<SuppressionRule> rules = (List<SuppressionRule>) engine.getObject(SUPPRESSION_OBJECT_KEY);
+        rules.stream()
+                .filter(rule -> !rule.isBase())
+                .forEach(rule -> {
+                    if (rule.isMatched()) {
+                        final List<String> unusedEntries = rule.getUnusedEntries();
+                        if (!unusedEntries.isEmpty()) {
+                            String message = "Suppression Rule had unused entries {}: {}";
+                            if (failsForUnusedSuppressionRule()) {
+                                LOGGER.error(message, unusedEntries, rule.toDependencyPartsString());
+                            } else {
+                                LOGGER.info(message, unusedEntries, rule.toDependencyPartsString());
+                            }
+                            increaseUnusedSuppressionRuleCount();
+                        }
+                    } else {
+                        String message = "Suppression Rule had zero matches: {}";
                         if (failsForUnusedSuppressionRule()) {
-                            LOGGER.error(message);
+                            LOGGER.error(message, rule);
                         } else {
-                            LOGGER.info(message);
+                            LOGGER.info(message, rule);
                         }
                         increaseUnusedSuppressionRuleCount();
                     }
-                } else {
-                    final String message = String.format("Suppression Rule had zero matches: %s", rule);
-                    if (failsForUnusedSuppressionRule()) {
-                        LOGGER.error(message);
-                    } else {
-                        LOGGER.info(message);
-                    }
-                    increaseUnusedSuppressionRuleCount();
-                }
-            });
-        }
+                });
     }
 
     @Override

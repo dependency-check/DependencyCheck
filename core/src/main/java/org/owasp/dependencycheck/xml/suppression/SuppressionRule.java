@@ -209,7 +209,7 @@ public class SuppressionRule {
     public List<String> getUnusedEntries() {
         final List<String> unused = new ArrayList<>();
         for (int i = 0; i < cpe.size(); i++) {
-            addIfUnused(unused, EntryKind.CPE, i, cpe.get(i).getValue());
+            addIfUnused(unused, EntryKind.CPE, i, cpe.get(i).toString());
         }
         for (int i = 0; i < cve.size(); i++) {
             addIfUnused(unused, EntryKind.CVE, i, cve.get(i));
@@ -218,14 +218,14 @@ public class SuppressionRule {
             addIfUnused(unused, EntryKind.CWE, i, cwe.get(i));
         }
         for (int i = 0; i < vulnerabilityNames.size(); i++) {
-            addIfUnused(unused, EntryKind.VULNERABILITY_NAME, i, vulnerabilityNames.get(i).getValue());
+            addIfUnused(unused, EntryKind.VULNERABILITY_NAME, i, vulnerabilityNames.get(i).toString());
         }
         return unused;
     }
 
     private void addIfUnused(List<String> unused, EntryKind kind, int index, String value) {
         if (!matchedEntries.contains(new RuleEntry(kind, index))) {
-            unused.add(kind.label + " " + value);
+            unused.add(kind.label + "=" + value);
         }
     }
 
@@ -844,65 +844,53 @@ public class SuppressionRule {
     @Override
     public String toString() {
         final StringBuilder sb = new StringBuilder(64);
-        sb.append("SuppressionRule{");
+        appendDependencyParts(sb);
+        appendItemsIfNotEmpty(sb, "cpe", cpe);
+        appendItemsIfNotEmpty(sb, "cwe", cwe);
+        appendItemsIfNotEmpty(sb, "cve", cve);
+        appendItemsIfNotEmpty(sb, "vulnerabilityName", vulnerabilityNames);
+        appendItemsIfNotEmpty(sb, "cvssBelow", cvssBelow);
+        appendItemsIfNotEmpty(sb, "cvssV2Below", cvssV2Below);
+        appendItemsIfNotEmpty(sb, "cvssV3Below", cvssV3Below);
+        appendItemsIfNotEmpty(sb, "cvssV4Below", cvssV4Below);
+        if (sb.length() > 2) sb.setLength(sb.length() - 2); // remove trailing ', '
+        return sb.toString();
+    }
+
+    public String toDependencyPartsString() {
+        final StringBuilder sb = new StringBuilder();
+        appendDependencyParts(sb);
+        if (sb.length() > 2) sb.setLength(sb.length() - 2); // remove trailing ', '
+        return sb.toString();
+    }
+
+    private void appendDependencyParts(StringBuilder sb) {
         if (until != null) {
             final String dt = DateTimeFormatter.ISO_DATE_TIME.format(until.toInstant().atZone(until.getTimeZone().toZoneId()));
-            sb.append("until=").append(dt).append(',');
+            sb.append("until=").append(dt).append(", ");
         }
         if (filePath != null) {
-            sb.append("filePath=").append(filePath).append(',');
+            sb.append("filePath=").append(filePath).append(", ");
         }
         if (sha1 != null) {
-            sb.append("sha1=").append(sha1).append(',');
+            sb.append("sha1=").append(sha1).append(", ");
         }
         if (packageUrl != null) {
-            sb.append("packageUrl=").append(packageUrl).append(',');
+            sb.append("packageUrl=").append(packageUrl).append(", ");
         }
         if (gav != null) {
-            sb.append("gav=").append(gav).append(',');
+            sb.append("gav=").append(gav).append(", ");
         }
-        if (cpe != null && !cpe.isEmpty()) {
-            sb.append("cpe={");
-            cpe.forEach((pt) -> sb.append(pt).append(','));
-            sb.append('}');
+    }
+
+    private void appendItemsIfNotEmpty(StringBuilder sb, String name, List<?> items) {
+        if (items == null || items.isEmpty()) {
+            return;
         }
-        if (cwe != null && !cwe.isEmpty()) {
-            sb.append("cwe={");
-            cwe.forEach((s) -> sb.append(s).append(','));
-            sb.append('}');
-        }
-        if (cve != null && !cve.isEmpty()) {
-            sb.append("cve={");
-            cve.forEach((s) -> sb.append(s).append(','));
-            sb.append('}');
-        }
-        if (vulnerabilityNames != null && !vulnerabilityNames.isEmpty()) {
-            sb.append("vulnerabilityName={");
-            vulnerabilityNames.forEach((pt) -> sb.append(pt).append(','));
-            sb.append('}');
-        }
-        if (cvssBelow != null && !cvssBelow.isEmpty()) {
-            sb.append("cvssBelow={");
-            cvssBelow.forEach((s) -> sb.append(s).append(','));
-            sb.append('}');
-        }
-        if (cvssV2Below != null && !cvssV2Below.isEmpty()) {
-            sb.append("cvssV2Below={");
-            cvssV2Below.forEach((s) -> sb.append(s).append(','));
-            sb.append('}');
-        }
-        if (cvssV3Below != null && !cvssV3Below.isEmpty()) {
-            sb.append("cvssV3Below={");
-            cvssV3Below.forEach((s) -> sb.append(s).append(','));
-            sb.append('}');
-        }
-        if (cvssV4Below != null && !cvssV4Below.isEmpty()) {
-            sb.append("cvssV4Below={");
-            cvssV4Below.forEach((s) -> sb.append(s).append(','));
-            sb.append('}');
-        }
-        sb.append('}');
-        return sb.toString();
+        sb.append(name).append("={");
+        items.forEach(s -> sb.append(s).append(','));
+        sb.setLength(sb.length() - 1);
+        sb.append("}, ");
     }
 
     /**
