@@ -2377,4 +2377,11 @@
     <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-data-rest@.*$</packageUrl>
     <cpe regex="true">cpe:/a:vmware:spring_boot(:.*)?$</cpe>
 </suppress>
+<suppress base="true">
+    <notes><![CDATA[
+    FP per issue #8968
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-data-rest@.*$</packageUrl>
+    <cpe regex="true">cpe:/a:vmware:spring_data_rest(:.*)?$</cpe>
+</suppress>
 </suppressions>
