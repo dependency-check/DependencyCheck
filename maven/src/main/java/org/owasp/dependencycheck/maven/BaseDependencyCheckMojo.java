@@ -839,6 +839,19 @@ public abstract class BaseDependencyCheckMojo extends AbstractMojo implements Ma
     private String mixAuditPath;
 
     /**
+     * Whether or not the Rust Cargo Audit Analyzer is enabled.
+     */
+    @Parameter(property = "cargoAuditAnalyzerEnabled")
+    private Boolean cargoAuditAnalyzerEnabled;
+
+    /**
+     * Sets the path for the cargo-audit binary.
+     */
+    @SuppressWarnings("CanBeFinal")
+    @Parameter(property = "cargoAuditPath")
+    private String cargoAuditPath;
+
+    /**
      * Whether or not the Ruby Bundle Audit Analyzer is enabled.
      */
     @Parameter(property = "bundleAuditAnalyzerEnabled")
@@ -2018,12 +2031,12 @@ public abstract class BaseDependencyCheckMojo extends AbstractMojo implements Ma
                     id = new GenericIdentifier("maven:" + key, Confidence.HIGHEST);
                 }
                 d.addSoftwareIdentifier(id);
-                //TODO unify the setName/version and package path - they are equivelent ideas submitted by two seperate committers
+                //TODO unify the setName/version and package path - they are equivalent ideas submitted by two separate committers
                 d.setName(String.format("%s:%s", prj.getGroupId(), prj.getArtifactId()));
                 d.setVersion(prj.getVersion());
                 d.setPackagePath(displayName);
                 if (prj.getDescription() != null) {
-                    JarAnalyzer.addDescription(d, prj.getDescription(), "project", "description");
+                    d.setDescriptionSanitized(prj.getDescription());
                 }
                 for (License l : prj.getLicenses()) {
                     final StringBuilder license = new StringBuilder();
@@ -2490,6 +2503,8 @@ public abstract class BaseDependencyCheckMojo extends AbstractMojo implements Ma
         }
         settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_MIX_AUDIT_ENABLED, mixAuditAnalyzerEnabled);
         settings.setStringIfNotNull(Settings.KEYS.ANALYZER_MIX_AUDIT_PATH, mixAuditPath);
+        settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_CARGO_AUDIT_ENABLED, cargoAuditAnalyzerEnabled);
+        settings.setStringIfNotNull(Settings.KEYS.ANALYZER_CARGO_AUDIT_PATH, cargoAuditPath);
         settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_BUNDLE_AUDIT_ENABLED, bundleAuditAnalyzerEnabled);
         settings.setStringIfNotNull(Settings.KEYS.ANALYZER_BUNDLE_AUDIT_PATH, bundleAuditPath);
         settings.setStringIfNotNull(Settings.KEYS.ANALYZER_BUNDLE_AUDIT_WORKING_DIRECTORY, bundleAuditWorkingDirectory);
