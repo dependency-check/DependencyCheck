@@ -6,7 +6,8 @@ on:
     # BE CAREFUL - this event runs in the context of the default branch (`main`) workflow definition in the target
     #    repository (NOT the fork's context), so it has potentially sensitive access.
     #    It is critical that this only runs on very limited events and/or access to the repo
-    # Read https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target
+    # Read https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target and
+    # https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target
     types: [ closed ]
     branches: [ generatedSuppressions ]
     paths: [ generatedSuppressions.xml ]
@@ -26,6 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: generatedSuppressions
+          allow-unsafe-pr-checkout: true # See above. Since there is only an XML doc on this branch/ref, not executable code, this is OK.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       - run: |
           npm install fs
@@ -56,4 +58,3 @@ jobs:
           branch: gh-pages
           folder: suppressions
           target-folder: suppressions
-
