@@ -2356,4 +2356,11 @@
     <packageUrl regex="true">^pkg:maven/io\.yupiik\.alveoli/minio-local@.*$</packageUrl>
     <cpe regex="true">cpe:/a:minio:minio(:.*)?$</cpe>
 </suppress>
+<suppress base="true">
+    <notes><![CDATA[
+    FP per issue #8955
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/io\.yupiik\.alveoli/grafana-simple@.*$</packageUrl>
+    <cpe regex="true">cpe:/a:grafana:grafana(:.*)?$</cpe>
+</suppress>
 </suppressions>
