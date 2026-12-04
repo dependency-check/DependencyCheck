@@ -2344,3 +2344,10 @@
     <packageUrl regex="true">^pkg:maven/org\.apache\.geronimo\.arthur/arthur-api@.*$</packageUrl>
     <cpe regex="true">cpe:/a:apache:geronimo(:.*)?$</cpe>
 </suppress>
+<suppress base="true">
+    <notes><![CDATA[
+    FP per issue #8956
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/io\.yupiik\.alveoli/minio-local@.*$</packageUrl>
+    <cpe regex="true">cpe:/a:minio:minio(:.*)?$</cpe>
+</suppress>
