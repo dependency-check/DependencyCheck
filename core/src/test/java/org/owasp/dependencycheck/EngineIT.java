@@ -112,7 +112,8 @@ class EngineIT extends BaseDBTestCase {
                         "../tmp/evil.txt",
                         "invalid LOC header (bad entry name)",
                         "malformed input off : 5, length : 1",
-                        "Python `pyproject.toml` found and there is not a `poetry.lock` or `requirements.txt`"
+                        "Python `pyproject.toml` found and there is not a `poetry.lock` or `requirements.txt`",
+                        "Cannot run program \"govulncheck\""
                 );
 
                 List<Throwable> unexpectedErrors = ex.getExceptions()
