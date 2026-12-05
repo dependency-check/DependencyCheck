@@ -169,6 +169,15 @@ public class Check extends Update {
      */
     private Boolean golangModEnabled;
     /**
+     * Sets whether the Golang Vulncheck Analyzer is enabled; this requires `go`
+     * and `govulncheck` to be installed. Default is false.
+     */
+    private Boolean golangVulncheckEnabled;
+    /**
+     * Sets the path to `govulncheck`.
+     */
+    private String pathToGovulncheck;
+    /**
      * Sets the path to `go`.
      */
     private String pathToGo;
@@ -327,6 +336,14 @@ public class Check extends Update {
      * Sets the path for the mix_audit binary.
      */
     private String mixAuditPath;
+    /**
+     * Whether or not the cargo audit analyzer is enabled.
+     */
+    private Boolean cargoAuditAnalyzerEnabled;
+    /**
+     * Sets the path for the cargo-audit binary.
+     */
+    private String cargoAuditPath;
     /**
      * Sets the path for the bundle-audit binary.
      */
@@ -1068,6 +1085,24 @@ public class Check extends Update {
     public void setMixAuditPath(String mixAuditPath) {
         this.mixAuditPath = mixAuditPath;
     }
+
+    /**
+     * Set the value of cargoAuditAnalyzerEnabled.
+     *
+     * @param cargoAuditAnalyzerEnabled new value of cargoAuditAnalyzerEnabled
+     */
+    public void setCargoAuditAnalyzerEnabled(Boolean cargoAuditAnalyzerEnabled) {
+        this.cargoAuditAnalyzerEnabled = cargoAuditAnalyzerEnabled;
+    }
+
+    /**
+     * Sets the path to the cargo-audit executable.
+     *
+     * @param cargoAuditPath the path to the cargo-audit executable
+     */
+    public void setCargoAuditPath(String cargoAuditPath) {
+        this.cargoAuditPath = cargoAuditPath;
+    }
     /**
      * Set the value of centralAnalyzerEnabled.
      *
@@ -1111,6 +1146,24 @@ public class Check extends Update {
      */
     public void setGolangModEnabled(Boolean golangModEnabled) {
         this.golangModEnabled = golangModEnabled;
+    }
+
+    /**
+     * Set the value of golangVulncheckEnabled.
+     *
+     * @param golangVulncheckEnabled new value of golangVulncheckEnabled
+     */
+    public void setGolangVulncheckEnabled(Boolean golangVulncheckEnabled) {
+        this.golangVulncheckEnabled = golangVulncheckEnabled;
+    }
+
+    /**
+     * Set the value of pathToGovulncheck.
+     *
+     * @param pathToGovulncheck new value of pathToGovulncheck
+     */
+    public void setPathToGovulncheck(String pathToGovulncheck) {
+        this.pathToGovulncheck = pathToGovulncheck;
     }
 
     /**
@@ -1520,12 +1573,16 @@ public class Check extends Update {
         getSettings().setArrayIfNotEmpty(Settings.KEYS.ANALYZER_RETIREJS_FILTERS, retireJsFilters);
         getSettings().setBooleanIfNotNull(Settings.KEYS.ANALYZER_GOLANG_DEP_ENABLED, golangDepEnabled);
         getSettings().setBooleanIfNotNull(Settings.KEYS.ANALYZER_GOLANG_MOD_ENABLED, golangModEnabled);
+        getSettings().setBooleanIfNotNull(Settings.KEYS.ANALYZER_GOLANG_VULNCHECK_ENABLED, golangVulncheckEnabled);
         getSettings().setBooleanIfNotNull(Settings.KEYS.ANALYZER_DART_ENABLED, dartAnalyzerEnabled);
         getSettings().setStringIfNotNull(Settings.KEYS.ANALYZER_GOLANG_PATH, pathToGo);
+        getSettings().setStringIfNotNull(Settings.KEYS.ANALYZER_GOLANG_VULNCHECK_PATH, pathToGovulncheck);
         getSettings().setStringIfNotNull(Settings.KEYS.ANALYZER_YARN_PATH, pathToYarn);
         getSettings().setStringIfNotNull(Settings.KEYS.ANALYZER_PNPM_PATH, pathToPnpm);
         getSettings().setBooleanIfNotNull(Settings.KEYS.ANALYZER_MIX_AUDIT_ENABLED, mixAuditAnalyzerEnabled);
         getSettings().setStringIfNotNull(Settings.KEYS.ANALYZER_MIX_AUDIT_PATH, mixAuditPath);
+        getSettings().setBooleanIfNotNull(Settings.KEYS.ANALYZER_CARGO_AUDIT_ENABLED, cargoAuditAnalyzerEnabled);
+        getSettings().setStringIfNotNull(Settings.KEYS.ANALYZER_CARGO_AUDIT_PATH, cargoAuditPath);
         getSettings().setBooleanIfNotNull(Settings.KEYS.ANALYZER_NUSPEC_ENABLED, nuspecAnalyzerEnabled);
         getSettings().setBooleanIfNotNull(Settings.KEYS.ANALYZER_NUGETCONF_ENABLED, nugetconfAnalyzerEnabled);
         getSettings().setBooleanIfNotNull(Settings.KEYS.ANALYZER_LIBMAN_ENABLED, libmanAnalyzerEnabled);

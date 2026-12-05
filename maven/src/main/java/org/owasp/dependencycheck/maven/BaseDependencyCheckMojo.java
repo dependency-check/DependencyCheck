@@ -264,11 +264,24 @@ public abstract class BaseDependencyCheckMojo extends AbstractMojo implements Ma
     @Parameter(property = "golangModEnabled")
     private Boolean golangModEnabled;
     /**
+     * Sets whether the Golang Vulncheck Analyzer is enabled; this requires `go`
+     * and `govulncheck` to be installed. Default is false.
+     */
+    @SuppressWarnings("CanBeFinal")
+    @Parameter(property = "golangVulncheckEnabled")
+    private Boolean golangVulncheckEnabled;
+    /**
      * Sets the path to `go`.
      */
     @SuppressWarnings("CanBeFinal")
     @Parameter(property = "pathToGo")
     private String pathToGo;
+    /**
+     * Sets the path to `govulncheck`.
+     */
+    @SuppressWarnings("CanBeFinal")
+    @Parameter(property = "pathToGovulncheck")
+    private String pathToGovulncheck;
 
     /**
      * Sets the path to `yarn`.
@@ -837,6 +850,19 @@ public abstract class BaseDependencyCheckMojo extends AbstractMojo implements Ma
     @SuppressWarnings("CanBeFinal")
     @Parameter(property = "mixAuditPath")
     private String mixAuditPath;
+
+    /**
+     * Whether or not the Rust Cargo Audit Analyzer is enabled.
+     */
+    @Parameter(property = "cargoAuditAnalyzerEnabled")
+    private Boolean cargoAuditAnalyzerEnabled;
+
+    /**
+     * Sets the path for the cargo-audit binary.
+     */
+    @SuppressWarnings("CanBeFinal")
+    @Parameter(property = "cargoAuditPath")
+    private String cargoAuditPath;
 
     /**
      * Whether or not the Ruby Bundle Audit Analyzer is enabled.
@@ -2359,8 +2385,10 @@ public abstract class BaseDependencyCheckMojo extends AbstractMojo implements Ma
         settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_RETIRED_ENABLED, enableRetired);
         settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_GOLANG_DEP_ENABLED, golangDepEnabled);
         settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_GOLANG_MOD_ENABLED, golangModEnabled);
+        settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_GOLANG_VULNCHECK_ENABLED, golangVulncheckEnabled);
         settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_DART_ENABLED, dartAnalyzerEnabled);
         settings.setStringIfNotNull(Settings.KEYS.ANALYZER_GOLANG_PATH, pathToGo);
+        settings.setStringIfNotNull(Settings.KEYS.ANALYZER_GOLANG_VULNCHECK_PATH, pathToGovulncheck);
         settings.setStringIfNotNull(Settings.KEYS.ANALYZER_YARN_PATH, pathToYarn);
         settings.setStringIfNotNull(Settings.KEYS.ANALYZER_PNPM_PATH, pathToPnpm);
 
@@ -2490,6 +2518,8 @@ public abstract class BaseDependencyCheckMojo extends AbstractMojo implements Ma
         }
         settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_MIX_AUDIT_ENABLED, mixAuditAnalyzerEnabled);
         settings.setStringIfNotNull(Settings.KEYS.ANALYZER_MIX_AUDIT_PATH, mixAuditPath);
+        settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_CARGO_AUDIT_ENABLED, cargoAuditAnalyzerEnabled);
+        settings.setStringIfNotNull(Settings.KEYS.ANALYZER_CARGO_AUDIT_PATH, cargoAuditPath);
         settings.setBooleanIfNotNull(Settings.KEYS.ANALYZER_BUNDLE_AUDIT_ENABLED, bundleAuditAnalyzerEnabled);
         settings.setStringIfNotNull(Settings.KEYS.ANALYZER_BUNDLE_AUDIT_PATH, bundleAuditPath);
         settings.setStringIfNotNull(Settings.KEYS.ANALYZER_BUNDLE_AUDIT_WORKING_DIRECTORY, bundleAuditWorkingDirectory);

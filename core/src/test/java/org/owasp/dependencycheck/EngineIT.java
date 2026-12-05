@@ -99,6 +99,7 @@ class EngineIT extends BaseDBTestCase {
         getSettings().setBoolean(Settings.KEYS.ANALYZER_EXPERIMENTAL_ENABLED, true);
         getSettings().setBoolean(Settings.KEYS.ANALYZER_BUNDLE_AUDIT_ENABLED, false);
         getSettings().setBoolean(Settings.KEYS.ANALYZER_MIX_AUDIT_ENABLED, false);
+        getSettings().setBoolean(Settings.KEYS.ANALYZER_CARGO_AUDIT_ENABLED, false);
         try (Engine instance = new Engine(getSettings())) {
             instance.scan(testClasses);
             assertTrue(instance.getDependencies().length > 0);
@@ -111,7 +112,8 @@ class EngineIT extends BaseDBTestCase {
                         "../tmp/evil.txt",
                         "invalid LOC header (bad entry name)",
                         "malformed input off : 5, length : 1",
-                        "Python `pyproject.toml` found and there is not a `poetry.lock` or `requirements.txt`"
+                        "Python `pyproject.toml` found and there is not a `poetry.lock` or `requirements.txt`",
+                        "Cannot run program \"govulncheck\""
                 );
 
                 List<Throwable> unexpectedErrors = ex.getExceptions()
