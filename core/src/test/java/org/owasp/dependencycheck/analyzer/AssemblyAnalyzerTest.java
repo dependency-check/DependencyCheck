@@ -38,6 +38,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -167,7 +168,7 @@ class AssemblyAnalyzerTest extends BaseTest {
 
             InitializationException ae = assertThrows(InitializationException.class, () -> aanalyzer.prepare(null),
                     "Expected an InitializationException");
-            assertEquals("An error occurred with the .NET AssemblyAnalyzer, is the dotnet 8.0 runtime or sdk installed?", ae.getMessage());
+            assertEquals("An error occurred with the .NET AssemblyAnalyzer, is a .NET 8.0 or newer runtime or sdk installed?", ae.getMessage());
         } finally {
             System.setProperty(LOG_KEY, oldProp);
             // Recover the logger
