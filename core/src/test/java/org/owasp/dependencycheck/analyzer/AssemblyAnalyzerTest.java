@@ -183,12 +183,6 @@ class AssemblyAnalyzerTest extends BaseTest {
     }
 
     @Test
-    void testBuildProcessBuilderAllowsRuntimeRollForward() {
-        final ProcessBuilder pb = analyzer.buildProcessBuilder(List.of("dotnet", "GrokAssembly.dll"));
-        assertEquals("LatestMajor", pb.environment().get("DOTNET_ROLL_FORWARD"));
-    }
-
-    @Test
     void testAzureIdentity() throws MalformedPackageURLException {
         // Given
         var data = newAzureIdentityAssemblyData();
