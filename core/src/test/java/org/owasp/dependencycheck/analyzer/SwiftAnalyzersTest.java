@@ -194,7 +194,7 @@ class SwiftAnalyzersTest extends BaseTest {
                 "swift/carthage/Cartfile.resolved"));
         carthageAnalyzer.analyze(result, engine);
 
-        assertThat(engine.getDependencies().length, equalTo(9));
+        assertThat(engine.getDependencies().length, equalTo(10));
         assertThat(engine.getDependencies()[0].getName(), equalTo("GoogleMaps"));
         assertThat(engine.getDependencies()[0].getVersion(), equalTo("7.2.0"));
         assertThat(engine.getDependencies()[1].getName(), equalTo("olm"));
@@ -213,6 +213,8 @@ class SwiftAnalyzersTest extends BaseTest {
         assertThat(engine.getDependencies()[7].getVersion(), equalTo("4.8.2"));
         assertThat(engine.getDependencies()[8].getName(), equalTo("DateTools"));
         assertThat(engine.getDependencies()[8].getVersion(), equalTo("0.0.0"));
+        assertThat(engine.getDependencies()[9].getName(), equalTo("AFNetworking"));
+        assertThat(engine.getDependencies()[9].getVersion(), equalTo("3.0.0-beta.2"));
     }
 
     /**
