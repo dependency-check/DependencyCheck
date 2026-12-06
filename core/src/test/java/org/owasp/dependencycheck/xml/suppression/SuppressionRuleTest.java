@@ -352,7 +352,7 @@ class SuppressionRuleTest extends BaseTest {
         instance.process(dependency);
 
         assertTrue(instance.isMatched());
-        assertEquals(List.of("cve CVE-2013-1339", "vulnerabilityName CVE-2013-1338"), instance.getUnusedEntries());
+        assertEquals(List.of("cve=CVE-2013-1339", "vulnerabilityName=CVE-2013-1338"), instance.getUnusedEntries());
     }
 
     @Test
@@ -368,7 +368,7 @@ class SuppressionRuleTest extends BaseTest {
         instance.process(dependency);
 
         assertTrue(instance.isMatched());
-        assertEquals(List.of("cpe cpe:/a:microsoft:.net_framework:4.0"), instance.getUnusedEntries());
+        assertEquals(List.of("cpe=cpe:/a:microsoft:.net_framework:4.0"), instance.getUnusedEntries());
     }
 
     @Test
@@ -382,7 +382,7 @@ class SuppressionRuleTest extends BaseTest {
         instance.process(dependency);
 
         // the second entry is redundant, the first one suppressed the vulnerability
-        assertEquals(List.of("cve CVE-2013-1337"), instance.getUnusedEntries());
+        assertEquals(List.of("cve=CVE-2013-1337"), instance.getUnusedEntries());
     }
 
     @Test
@@ -396,7 +396,7 @@ class SuppressionRuleTest extends BaseTest {
 
         instance.process(dependency);
 
-        assertEquals(List.of("vulnerabilityName cve-2013-1337"), instance.getUnusedEntries());
+        assertEquals(List.of("vulnerabilityName=cve-2013-1337"), instance.getUnusedEntries());
     }
 
     @Test
@@ -416,7 +416,7 @@ class SuppressionRuleTest extends BaseTest {
         assertTrue(first.isMatched());
         assertTrue(first.getUnusedEntries().isEmpty());
         assertFalse(second.isMatched());
-        assertEquals(List.of("cve CVE-2013-1337"), second.getUnusedEntries());
+        assertEquals(List.of("cve=CVE-2013-1337"), second.getUnusedEntries());
     }
 
     @ParameterizedTest
