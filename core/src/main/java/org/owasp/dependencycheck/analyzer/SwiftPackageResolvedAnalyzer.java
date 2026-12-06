@@ -42,7 +42,13 @@ import jakarta.json.JsonReader;
 import java.io.FileFilter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * This analyzer is used to analyze the SWIFT Package Resolved
@@ -85,6 +91,11 @@ public class SwiftPackageResolvedAnalyzer extends AbstractFileTypeAnalyzer {
      * Filter that detects files named "Package.resolved".
      */
     private static final FileFilter SPM_FILE_FILTER = FileFilterBuilder.newInstance().addFilenames(SPM_RESOLVED_FILE_NAME).build();
+
+    /**
+     * Pattern matching SCP-like Git SSH repository URLs (e.g., git@github.com:owner/repo.git).
+     */
+    private static final Pattern SCP_GIT_URL_PATTERN = Pattern.compile("^(?:[^@/\\s]+@)?([^:/\\s]+\\.[^:/\\s]+):(.+)$");
 
     /**
      * Returns the FileFilter
@@ -269,7 +280,13 @@ public class SwiftPackageResolvedAnalyzer extends AbstractFileTypeAnalyzer {
         dependency.addEvidence(EvidenceType.PRODUCT, source, "repositoryUrl", repo, Confidence.HIGH);
         dependency.addEvidence(EvidenceType.VERSION, source, "version", version, Confidence.HIGHEST);
         try {
-            final PackageURLBuilder builder = PackageURLBuilder.aPackageURL().withType("swift").withName(dependency.getName());
+            final PackageURLBuilder builder = PackageURLBuilder.aPackageURL().withType("swift");
+            final String[] repoParts = parseRepoUrl(repo);
+            if (repoParts != null) {
+                builder.withNamespace(repoParts[0]).withName(repoParts[1]);
+            } else {
+                builder.withName(dependency.getName());
+            }
             if (dependency.getVersion() != null) {
                 builder.withVersion(dependency.getVersion());
             }
@@ -286,5 +303,65 @@ public class SwiftPackageResolvedAnalyzer extends AbstractFileTypeAnalyzer {
             dependency.addSoftwareIdentifier(id);
         }
         return dependency;
+    }
+
+    /**
+     * Extracts the PURL namespace (source host and owner/group path) and repository name
+     * from a Swift package repository URL.
+     *
+     * @param repo the repository URL from Package.resolved
+     * @return a two-element array {@code [namespace, name]}, or {@code null} if the URL
+     * cannot be parsed into a host, namespace path, and repository name
+     */
+    static String[] parseRepoUrl(String repo) {
+        if (repo == null) {
+            return null;
+        }
+        final String trimmed = repo.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        final String host;
+        final String rawPath;
+        if (trimmed.contains("://")) {
+            final URI uri;
+            try {
+                uri = URI.create(trimmed);
+            } catch (IllegalArgumentException ex) {
+                return null;
+            }
+            host = uri.getHost();
+            rawPath = uri.getPath();
+        } else {
+            final Matcher matcher = SCP_GIT_URL_PATTERN.matcher(trimmed);
+            if (!matcher.matches()) {
+                return null;
+            }
+            host = matcher.group(1);
+            rawPath = matcher.group(2);
+        }
+        if (host == null || host.isEmpty() || rawPath == null || rawPath.isEmpty()) {
+            return null;
+        }
+        String path = rawPath;
+        while (path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        if (path.endsWith(".git")) {
+            path = path.substring(0, path.length() - 4);
+        }
+        final List<String> segments = new ArrayList<>();
+        for (String segment : path.split("/")) {
+            if (!segment.isEmpty()) {
+                segments.add(segment);
+            }
+        }
+        if (segments.size() < 2) {
+            return null;
+        }
+        final String namespace = host.toLowerCase(Locale.ROOT) + "/"
+                + String.join("/", segments.subList(0, segments.size() - 1));
+        final String repoName = segments.get(segments.size() - 1);
+        return new String[]{namespace, repoName};
     }
 }
