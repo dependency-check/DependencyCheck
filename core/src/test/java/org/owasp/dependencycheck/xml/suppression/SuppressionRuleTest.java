@@ -396,7 +396,7 @@ class SuppressionRuleTest extends BaseTest {
 
         instance.process(dependency);
 
-        assertEquals(List.of("vulnerabilityName=cve-2013-1337"), instance.getUnusedEntries());
+        assertEquals(List.of("vulnerabilityName=caseSensitive{cve-2013-1337}"), instance.getUnusedEntries());
     }
 
     @Test
