@@ -137,7 +137,9 @@ public class PropertyType {
 
     @Override
     public boolean equals(Object o) {
-        if (!(o instanceof PropertyType)) return false;
+        if (!(o instanceof PropertyType)) {
+            return false;
+        }
         PropertyType that = (PropertyType) o;
         return Objects.equals(value, that.value) && regex == that.regex && caseSensitive == that.caseSensitive;
     }
