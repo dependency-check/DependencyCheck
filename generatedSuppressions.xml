@@ -2393,3 +2393,11 @@
     <packageUrl regex="true">^pkg:pypi/pyasn1-modules@.*$</packageUrl>
     <cpe regex="true">cpe:/a:pyasn1:pyasn1(:.*)?$</cpe>
 </suppress>
+
+<suppress base="true">
+    <notes><![CDATA[
+    FP per issue #8973
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/com\.github\.bbottema/jetbrains-runtime-annotations@.*$</packageUrl>
+    <cpe regex="true">cpe:/a:jetbrains:runtime(:.*)?$</cpe>
+</suppress>
