@@ -184,6 +184,26 @@ class PipAnalyzerTest extends BaseDBTestCase {
     }
 
     /**
+     * Verifies that PEP 440's optional leading v/V version prefix is accepted.
+     *
+     * @param tempDir temporary test directory
+     * @throws Exception thrown when analysis fails
+     */
+    @Test
+    void testAnalyzeLeadingVVersionPrefixes(@TempDir Path tempDir) throws Exception {
+        final Path requirements = tempDir.resolve("requirements.txt");
+        Files.writeString(requirements,
+                "django==v4.2rc1\n"
+                + "numpy==V2.0.0\n",
+                StandardCharsets.UTF_8);
+
+        final Map<String, Dependency> byName = analyzeRequirements(requirements);
+        assertEquals(2, byName.size());
+        assertParsedDependency(byName, "django", "v4.2rc1");
+        assertParsedDependency(byName, "numpy", "V2.0.0");
+    }
+
+    /**
      * Verifies parsing of extras, whitespace, multiple specifiers, URL refs,
      * pip options, and backslash line continuations in requirements.txt.
      *
@@ -217,6 +237,43 @@ class PipAnalyzerTest extends BaseDBTestCase {
         assertParsedDependency(byName, "upperonly", null);
         assertParsedDependency(byName, "custompkg", null);
         assertPurlIdentifier(byName, "requests", "pkg:pypi/requests@2.28.2");
+    }
+
+    /**
+     * Verifies that a backslash continuation does not insert whitespace within a version.
+     *
+     * @param tempDir temporary test directory
+     * @throws Exception thrown when analysis fails
+     */
+    @Test
+    void testAnalyzeVersionContinuedWithoutWhitespace(@TempDir Path tempDir) throws Exception {
+        final Path requirements = tempDir.resolve("requirements.txt");
+        Files.writeString(requirements,
+                "requests==2.\\\n"
+                + "25.0\n",
+                StandardCharsets.UTF_8);
+
+        final Map<String, Dependency> byName = analyzeRequirements(requirements);
+        assertEquals(1, byName.size());
+        assertParsedDependency(byName, "requests", "2.25.0");
+    }
+
+    /**
+     * Verifies that a URL in an unspaced version comment is still treated as a comment.
+     *
+     * @param tempDir temporary test directory
+     * @throws Exception thrown when analysis fails
+     */
+    @Test
+    void testAnalyzeUrlInUnspacedVersionComment(@TempDir Path tempDir) throws Exception {
+        final Path requirements = tempDir.resolve("requirements.txt");
+        Files.writeString(requirements,
+                "requests==2.25.0#https://example.com\n",
+                StandardCharsets.UTF_8);
+
+        final Map<String, Dependency> byName = analyzeRequirements(requirements);
+        assertEquals(1, byName.size());
+        assertParsedDependency(byName, "requests", "2.25.0");
     }
 
     private static void assertPurlIdentifier(Map<String, Dependency> byName, String expectedName,

@@ -103,7 +103,7 @@ public class PipAnalyzer extends AbstractFileTypeAnalyzer {
      * Matches a PEP 440 version token (epoch, release, pre/post/dev tags, wildcards, and local labels).
      */
     private static final Pattern PEP440_VERSION_PATTERN = Pattern.compile(
-            "^(?:[0-9]+!)?[0-9][A-Za-z0-9._*+-]*$");
+            "^[vV]?(?:[0-9]+!)?[0-9][A-Za-z0-9._*+-]*$");
 
     /**
      * The file filter used to determine which files this analyzer supports.
@@ -222,22 +222,23 @@ public class PipAnalyzer extends AbstractFileTypeAnalyzer {
                         ? physicalLine.substring(1)
                         : physicalLine;
                 firstLine = false;
-                final String withoutComment = WHITESPACE_COMMENT_PATTERN.matcher(normalized).replaceFirst("").stripTrailing();
-                if (withoutComment.isBlank()) {
+                final String withoutComment = WHITESPACE_COMMENT_PATTERN.matcher(normalized).replaceFirst("");
+                final String trimmedLine = withoutComment.stripTrailing();
+                if (trimmedLine.isBlank()) {
                     if (current.length() > 0) {
                         logicalLines.add(current.toString());
                         current.setLength(0);
                     }
                     continue;
                 }
-                if (withoutComment.endsWith("\\")) {
-                    final String segment = withoutComment.substring(0, withoutComment.length() - 1).strip();
+                if (trimmedLine.endsWith("\\")) {
+                    final String segment = trimmedLine.substring(0, trimmedLine.length() - 1).stripLeading();
                     if (!segment.isEmpty()) {
-                        appendWithSpace(current, segment);
+                        current.append(segment);
                     }
                 } else {
-                    appendWithSpace(current, withoutComment.strip());
-                    logicalLines.add(current.toString());
+                    current.append(withoutComment.stripLeading());
+                    logicalLines.add(current.toString().strip());
                     current.setLength(0);
                 }
             }
@@ -251,19 +252,6 @@ public class PipAnalyzer extends AbstractFileTypeAnalyzer {
     }
 
     /**
-     * Appends a line segment to a continuation buffer separated by a single space when needed.
-     *
-     * @param buffer the target buffer
-     * @param segment the non-empty line segment to append
-     */
-    private static void appendWithSpace(final StringBuilder buffer, final String segment) {
-        if (buffer.length() > 0) {
-            buffer.append(' ');
-        }
-        buffer.append(segment);
-    }
-
-    /**
      * Parses a single logical requirement line into a package name and optional version pair.
      *
      * @param logicalLine the logical line from {@code requirements.txt}
@@ -271,17 +259,20 @@ public class PipAnalyzer extends AbstractFileTypeAnalyzer {
      * or {@code null} if the line is an option, URL-only entry, or unparseable requirement
      */
     private static Map.Entry<String, String> parseRequirement(final String logicalLine) {
-        final String withoutUrlUnsafeComment;
-        if (logicalLine.contains("://")) {
-            withoutUrlUnsafeComment = logicalLine;
+        final Matcher directReferenceMatcher = REQUIREMENT_LINE_PATTERN.matcher(logicalLine);
+        final boolean directReference = directReferenceMatcher.matches()
+                && directReferenceMatcher.group(2).stripLeading().startsWith("@");
+        final String withoutComment;
+        if (directReference) {
+            withoutComment = logicalLine;
         } else {
             final int hashIndex = logicalLine.indexOf('#');
-            withoutUrlUnsafeComment = hashIndex >= 0 ? logicalLine.substring(0, hashIndex) : logicalLine;
+            withoutComment = hashIndex >= 0 ? logicalLine.substring(0, hashIndex) : logicalLine;
         }
-        final int markerIndex = withoutUrlUnsafeComment.indexOf(';');
+        final int markerIndex = withoutComment.indexOf(';');
         final String withoutMarker = markerIndex >= 0
-                ? withoutUrlUnsafeComment.substring(0, markerIndex)
-                : withoutUrlUnsafeComment;
+                ? withoutComment.substring(0, markerIndex)
+                : withoutComment;
         final String cleaned = INLINE_OPTION_PATTERN.matcher(withoutMarker).replaceFirst("").strip();
         if (cleaned.isEmpty() || cleaned.startsWith("-")) {
             return null;
