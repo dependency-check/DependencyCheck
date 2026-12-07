@@ -309,6 +309,10 @@ class SwiftAnalyzersTest extends BaseTest {
                 SwiftPackageResolvedAnalyzer.parseRepoUrl("https://GitHub.com/apple/swift-collections/"));
         assertArrayEquals(new String[]{"github.com/apple", "swift-collections"},
                 SwiftPackageResolvedAnalyzer.parseRepoUrl("git@github.com:apple/swift-collections.git"));
+        assertArrayEquals(new String[]{"gitserver/team", "package"},
+                SwiftPackageResolvedAnalyzer.parseRepoUrl("git@gitserver:team/package.git"));
+        assertArrayEquals(new String[]{"gitserver/team", "package"},
+                SwiftPackageResolvedAnalyzer.parseRepoUrl("gitserver:team/package.git"));
         assertArrayEquals(new String[]{"github.com/apple", "swift-collections"},
                 SwiftPackageResolvedAnalyzer.parseRepoUrl("ssh://git@github.com/apple/swift-collections.git"));
         assertArrayEquals(new String[]{"gitlab.com/group/subgroup", "my-pkg"},
@@ -316,6 +320,7 @@ class SwiftAnalyzersTest extends BaseTest {
         assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl(null));
         assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl(""));
         assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl("/local/path/pkg"));
+        assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl("C:/team/package.git"));
         assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl("https://github.com/only-one-segment"));
     }
 

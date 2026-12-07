@@ -95,7 +95,7 @@ public class SwiftPackageResolvedAnalyzer extends AbstractFileTypeAnalyzer {
     /**
      * Pattern matching SCP-like Git SSH repository URLs (e.g., git@github.com:owner/repo.git).
      */
-    private static final Pattern SCP_GIT_URL_PATTERN = Pattern.compile("^(?:[^@/\\s]+@)?([^:/\\s]+\\.[^:/\\s]+):(.+)$");
+    private static final Pattern SCP_GIT_URL_PATTERN = Pattern.compile("^(?![A-Za-z]:[\\\\/])(?:[^@/\\s]+@)?([^:/\\s]+):(.+)$");
 
     /**
      * Returns the FileFilter
