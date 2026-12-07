@@ -5,7 +5,7 @@ read -r VERSION POSTGRES_DRIVER_VERSION MYSQL_DRIVER_VERSION <<< "$(mvn_prop pro
 
 FILE=./cli/target/dependency-check-$VERSION-release.zip
 if [ ! -f "$FILE" ]; then
-    echo "$FILE does not exist - run './mvnw package -DskipTests' first"
+    echo "$FILE does not exist - run './mvnw package -Dmaven.test.skip=true' first"
     exit 1
 fi
 

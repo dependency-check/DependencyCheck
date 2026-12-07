@@ -145,7 +145,7 @@ jobs:
       - name: build scan target
         run: >
           ./mvnw -V -pl cli -am 
-          package -DskipTests=true
+          package -Dmaven.test.skip=true
           --no-transfer-progress --batch-mode -Dstyle.color=always
       - name: Test Docker Image
         run: ./docker-test.sh
