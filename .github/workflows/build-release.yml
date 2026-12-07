@@ -101,7 +101,6 @@ jobs:
             **/target/*.pom
             ant/target/*.zip
             cli/target/*.zip
-            target/*.buildinfo
       - name: Archive Site
         id: archive-site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -224,16 +223,6 @@ jobs:
           upload_url: ${{ steps.create_release.outputs.upload_url }}
           asset_path: ant/target/dependency-check-ant-${{env.VERSION}}-release.zip.asc
           asset_name: dependency-check-ant-${{env.VERSION}}-release.zip.asc
-          asset_content_type: text/plain
-      - name: Upload buildinfo
-        id: upload-release-buildinfo
-        uses: actions/upload-release-asset@e8f9f06c4b078e705bd2ea027f0926603fc9b4d5 # v1.0.2 Deprecated/EOL - needs replacement
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: target/dependency-check-parent-${{env.VERSION}}.buildinfo
-          asset_name: dependency-check-parent-${{env.VERSION}}.buildinfo
           asset_content_type: text/plain
 
   publish:
