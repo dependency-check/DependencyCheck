@@ -45,7 +45,7 @@ jobs:
           cache-dependency-path: '**/pom.xml'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          node-version: 26
       - run: npm install -g corepack && corepack enable
       - name: Build/Test with Maven
         id: build
@@ -135,7 +135,7 @@ jobs:
           cache-dependency-path: '**/pom.xml'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          node-version: 26
       - run: npm install -g corepack && corepack enable
       - name: Regression Test Maven Plugin
         id: build
