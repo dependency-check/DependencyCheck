@@ -52,7 +52,7 @@ jobs:
       - name: Build & scan
         id: scan
         run: |
-          mvn --no-transfer-progress clean package -DskipTests -DnvdApiKey=${{secrets.nvdApiKey}} -DskipITs -Dmax.cvss.score=8 \
+          mvn --no-transfer-progress clean package -Dmaven.test.skip=true -DnvdApiKey=${{secrets.nvdApiKey}} -Dmax.cvss.score=8 \
             org.owasp:dependency-check-maven:check -l ${{github.workspace}}/mvn-output.txt 
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME}}

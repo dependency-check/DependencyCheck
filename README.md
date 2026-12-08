@@ -221,7 +221,7 @@ Then load the resulting 'dependency-check-report.html' into your favorite browse
 
 #### Building without running tests
 To speed up your turnaround cycle times, you can also compile without running the tests each time:  
-`./mvnw install -DskipTests=true`
+`./mvnw install -DskipTests -DskipITs`
 
 Please remember to at least run the tests once before opening the PR. :) 
 

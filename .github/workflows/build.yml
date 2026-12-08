@@ -61,7 +61,7 @@ jobs:
           dotnet-version: '10' # For tests
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          node-version: 26
       - run: npm install -g corepack && corepack enable
       - name: Build/Test Snapshot with Maven${{ steps.install-gpg-key.outcome == 'success' && ' (then Deploy)' || '' }}
         id: build-snapshot
@@ -145,7 +145,7 @@ jobs:
       - name: build scan target
         run: >
           ./mvnw -V -pl cli -am 
-          package -DskipTests=true
+          package -Dmaven.test.skip=true
           --no-transfer-progress --batch-mode -Dstyle.color=always
       - name: Test Docker Image
         run: ./docker-test.sh

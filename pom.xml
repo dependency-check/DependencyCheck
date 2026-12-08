@@ -20,7 +20,7 @@ Copyright (c) 2012 - Jeremy Long
 
     <groupId>org.owasp</groupId>
     <artifactId>dependency-check-parent</artifactId>
-    <version>13.0.1-SNAPSHOT</version>
+    <version>13.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
     <modules>
@@ -131,7 +131,7 @@ Copyright (c) 2012 - Jeremy Long
         <apache.ant.version>1.10.18</apache.ant.version>
         <httpcomponents.client.version>5.6.5</httpcomponents.client.version>
         <httpcomponents.core.version>5.5</httpcomponents.core.version>
-        <junit.version>5.14.4</junit.version>
+        <junit.version>5.14.5</junit.version>
 
         <!--necessary for some IDEs to be able to execute test cases (Netbeans)-->
         <surefireArgLine />
@@ -370,51 +370,14 @@ Copyright (c) 2012 - Jeremy Long
                 </configuration>
             </plugin>
             <plugin>
-                <groupId>io.github.git-commit-id</groupId>
-                <artifactId>git-commit-id-maven-plugin</artifactId>
-                <version>10.0.1</version>
-                <executions>
-                    <execution>
-                        <id>git-info</id>
-                        <goals>
-                            <goal>revision</goal>
-                        </goals>
-                        <phase>initialize</phase>
-                    </execution>
-                </executions>
-                <configuration>
-                    <failOnNoGitDirectory>false</failOnNoGitDirectory>
-                    <dateFormat>yyyy-MM-dd'T'HH:mm:ss'Z'</dateFormat>
-                    <dateFormatTimeZone>Zulu</dateFormatTimeZone>
-                    <generateGitPropertiesFile>true</generateGitPropertiesFile>
-                    <gitDescribe>
-                        <tags>true</tags>
-                    </gitDescribe>
-                    <commitIdGenerationMode>full</commitIdGenerationMode>
-                    <excludeProperties>
-                        <excludeProperty>git.build.time</excludeProperty>
-                        <excludeProperty>git.build.user.*</excludeProperty>
-                        <excludeProperty>git.build.host</excludeProperty>
-                        <excludeProperty>git.commit.user.*</excludeProperty>
-                        <excludeProperty>git.tags</excludeProperty>
-                        <excludeProperty>git.total.commit.count</excludeProperty>
-                    </excludeProperties>
-                </configuration>
-            </plugin>
-            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-artifact-plugin</artifactId>
-                <version>3.7.0</version>
                 <executions>
                     <execution>
                         <goals>
-                            <goal>buildinfo</goal>
+                            <goal>check-buildplan</goal>
                         </goals>
-                        <phase>verify</phase>
-                        <configuration>
-                            <outputTimestamp>${git.commit.time}</outputTimestamp>
-                            <reproducible>true</reproducible>
-                        </configuration>
+                        <phase>validate</phase>
                     </execution>
                 </executions>
             </plugin>
@@ -841,7 +804,7 @@ Copyright (c) 2012 - Jeremy Long
             <dependency>
                 <groupId>org.mockito</groupId>
                 <artifactId>mockito-bom</artifactId>
-                <version>5.24.0</version>
+                <version>5.25.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

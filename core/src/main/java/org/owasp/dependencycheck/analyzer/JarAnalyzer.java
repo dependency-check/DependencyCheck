@@ -696,7 +696,7 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
         }
 
         // org name
-        final String org = pom.getOrganization();
+        final String org = nullIfInterpolated(pom.getOrganization());
         if (isNotEmpty(org)) {
             dependency.addEvidence(EvidenceType.VENDOR, "pom", "organization name", org, Confidence.HIGH);
             dependency.addEvidence(EvidenceType.PRODUCT, "pom", "organization name", org, Confidence.LOW);
@@ -704,7 +704,7 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
             addMatchedPackageEvidence(EvidenceType.PRODUCT, org, Confidence.MEDIUM, dependency, classes);
         }
         // org name
-        String orgUrl = pom.getOrganizationUrl();
+        String orgUrl = nullIfInterpolated(pom.getOrganizationUrl());
         if (isNotEmpty(orgUrl)) {
             if (orgUrl.startsWith("https://github.com/") || orgUrl.startsWith("https://gitlab.com/")) {
                 orgUrl = orgUrl.substring(19);
@@ -715,8 +715,8 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
             dependency.addEvidence(EvidenceType.VENDOR, "pom", "organization url", orgUrl, Confidence.MEDIUM);
         }
         //pom name
-        final String pomName = pom.getName();
-        if (isNotEmpty(pomName) && !"${project.groupId}:${project.artifactId}".equals(pomName)) {
+        final String pomName = nullIfInterpolated(pom.getName());
+        if (isNotEmpty(pomName)) {
             foundSomething = true;
             dependency.addEvidence(EvidenceType.PRODUCT, "pom", "name", pomName, Confidence.HIGH);
             dependency.addEvidence(EvidenceType.VENDOR, "pom", "name", pomName, Confidence.HIGH);
@@ -724,7 +724,7 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
             addMatchedPackageEvidence(EvidenceType.PRODUCT, pomName, Confidence.HIGHEST, dependency, classes);
         }
 
-        String projectURL = pom.getProjectURL();
+        String projectURL = nullIfInterpolated(pom.getProjectURL());
         if (isNotBlank(projectURL)) {
             if (projectURL.startsWith("https://github.com/") || projectURL.startsWith("https://gitlab.com/")) {
                 projectURL = projectURL.substring(19);
@@ -736,11 +736,12 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
         }
 
         for (Developer dev : Optional.ofNullable(pom.getDevelopers()).orElse(Collections.emptyList())) {
-            if (isNotEmpty(dev.getOrganizationUrl())) {
-                dependency.addEvidence(EvidenceType.VENDOR, "pom", "developer org URL", dev.getOrganizationUrl(), Confidence.MEDIUM);
-                dependency.addEvidence(EvidenceType.PRODUCT, "pom", "developer org URL", dev.getOrganizationUrl(), Confidence.LOW);
+            final String devOrgUrl = nullIfInterpolated(dev.getOrganizationUrl());
+            if (isNotEmpty(devOrgUrl)) {
+                dependency.addEvidence(EvidenceType.VENDOR, "pom", "developer org URL", devOrgUrl, Confidence.MEDIUM);
+                dependency.addEvidence(EvidenceType.PRODUCT, "pom", "developer org URL", devOrgUrl, Confidence.LOW);
             }
-            final String devOrg = dev.getOrganization();
+            final String devOrg = nullIfInterpolated(dev.getOrganization());
             if (isNotEmpty(devOrg)) {
                 dependency.addEvidence(EvidenceType.VENDOR, "pom", "developer org", devOrg, Confidence.MEDIUM);
                 dependency.addEvidence(EvidenceType.PRODUCT, "pom", "developer org", devOrg, Confidence.LOW);
@@ -1172,11 +1173,11 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
             for (License lic : pom.getLicenses()) {
                 String tmp = null;
                 if (lic.getName() != null) {
-                    tmp = lic.getName();
+                    tmp = nullIfInterpolated(lic.getName());
                 }
                 if (lic.getUrl() != null) {
                     if (tmp == null) {
-                        tmp = lic.getUrl();
+                        tmp = nullIfInterpolated(lic.getUrl());
                     } else {
                         tmp += ": " + lic.getUrl();
                     }

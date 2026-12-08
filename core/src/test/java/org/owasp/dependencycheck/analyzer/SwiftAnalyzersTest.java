@@ -15,6 +15,8 @@ import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -194,7 +196,7 @@ class SwiftAnalyzersTest extends BaseTest {
                 "swift/carthage/Cartfile.resolved"));
         carthageAnalyzer.analyze(result, engine);
 
-        assertThat(engine.getDependencies().length, equalTo(9));
+        assertThat(engine.getDependencies().length, equalTo(10));
         assertThat(engine.getDependencies()[0].getName(), equalTo("GoogleMaps"));
         assertThat(engine.getDependencies()[0].getVersion(), equalTo("7.2.0"));
         assertThat(engine.getDependencies()[1].getName(), equalTo("olm"));
@@ -213,6 +215,8 @@ class SwiftAnalyzersTest extends BaseTest {
         assertThat(engine.getDependencies()[7].getVersion(), equalTo("4.8.2"));
         assertThat(engine.getDependencies()[8].getName(), equalTo("DateTools"));
         assertThat(engine.getDependencies()[8].getVersion(), equalTo("0.0.0"));
+        assertThat(engine.getDependencies()[9].getName(), equalTo("AFNetworking"));
+        assertThat(engine.getDependencies()[9].getVersion(), equalTo("3.0.0-beta.2"));
     }
 
     /**
@@ -243,10 +247,16 @@ class SwiftAnalyzersTest extends BaseTest {
         assertThat(engine.getDependencies().length, equalTo(3));
         assertThat(engine.getDependencies()[0].getName(), equalTo("Alamofire"));
         assertThat(engine.getDependencies()[0].getVersion(), equalTo("5.4.3"));
+        assertThat(engine.getDependencies()[0].getSoftwareIdentifiers().iterator().next().getValue(),
+                equalTo("pkg:swift/github.com/Alamofire/Alamofire@5.4.3"));
         assertThat(engine.getDependencies()[1].getName(), equalTo("AlamofireImage"));
         assertThat(engine.getDependencies()[1].getVersion(), equalTo("4.2.0"));
+        assertThat(engine.getDependencies()[1].getSoftwareIdentifiers().iterator().next().getValue(),
+                equalTo("pkg:swift/github.com/Alamofire/AlamofireImage@4.2.0"));
         assertThat(engine.getDependencies()[2].getName(), equalTo("Facebook"));
         assertThat(engine.getDependencies()[2].getVersion(), equalTo("9.3.0"));
+        assertThat(engine.getDependencies()[2].getSoftwareIdentifiers().iterator().next().getValue(),
+                equalTo("pkg:swift/github.com/facebook/facebook-ios-sdk@9.3.0"));
     }
 
     @Test
@@ -259,10 +269,16 @@ class SwiftAnalyzersTest extends BaseTest {
         assertThat(engine.getDependencies().length, equalTo(3));
         assertThat(engine.getDependencies()[0].getName(), equalTo("alamofire"));
         assertThat(engine.getDependencies()[0].getVersion(), equalTo("5.4.3"));
+        assertThat(engine.getDependencies()[0].getSoftwareIdentifiers().iterator().next().getValue(),
+                equalTo("pkg:swift/github.com/Alamofire/Alamofire@5.4.3"));
         assertThat(engine.getDependencies()[1].getName(), equalTo("alamofireimage"));
         assertThat(engine.getDependencies()[1].getVersion(), equalTo("4.2.0"));
+        assertThat(engine.getDependencies()[1].getSoftwareIdentifiers().iterator().next().getValue(),
+                equalTo("pkg:swift/github.com/Alamofire/AlamofireImage@4.2.0"));
         assertThat(engine.getDependencies()[2].getName(), equalTo("facebook"));
         assertThat(engine.getDependencies()[2].getVersion(), equalTo("9.3.0"));
+        assertThat(engine.getDependencies()[2].getSoftwareIdentifiers().iterator().next().getValue(),
+                equalTo("pkg:swift/github.com/facebook/facebook-ios-sdk@9.3.0"));
     }
 
     @Test
@@ -275,10 +291,39 @@ class SwiftAnalyzersTest extends BaseTest {
         assertThat(engine.getDependencies().length, equalTo(3));
         assertThat(engine.getDependencies()[0].getName(), equalTo("alamofire"));
         assertThat(engine.getDependencies()[0].getVersion(), equalTo("5.4.3"));
+        assertThat(engine.getDependencies()[0].getSoftwareIdentifiers().iterator().next().getValue(),
+                equalTo("pkg:swift/github.com/Alamofire/Alamofire@5.4.3"));
         assertThat(engine.getDependencies()[1].getName(), equalTo("alamofireimage"));
         assertThat(engine.getDependencies()[1].getVersion(), equalTo("4.2.0"));
+        assertThat(engine.getDependencies()[1].getSoftwareIdentifiers().iterator().next().getValue(),
+                equalTo("pkg:swift/github.com/Alamofire/AlamofireImage@4.2.0"));
         assertThat(engine.getDependencies()[2].getName(), equalTo("facebook-ios-sdk"));
         assertThat(engine.getDependencies()[2].getVersion(), equalTo("9.3.0"));
+        assertThat(engine.getDependencies()[2].getSoftwareIdentifiers().iterator().next().getValue(),
+                equalTo("pkg:swift/github.com/facebook/facebook-ios-sdk@9.3.0"));
+    }
+
+    @Test
+    void testSPMResolvedParseRepoUrl() {
+        assertArrayEquals(new String[]{"github.com/apple", "swift-collections"},
+                SwiftPackageResolvedAnalyzer.parseRepoUrl("https://github.com/apple/swift-collections.git"));
+        assertArrayEquals(new String[]{"github.com/apple", "swift-collections"},
+                SwiftPackageResolvedAnalyzer.parseRepoUrl("https://GitHub.com/apple/swift-collections/"));
+        assertArrayEquals(new String[]{"github.com/apple", "swift-collections"},
+                SwiftPackageResolvedAnalyzer.parseRepoUrl("git@github.com:apple/swift-collections.git"));
+        assertArrayEquals(new String[]{"gitserver/team", "package"},
+                SwiftPackageResolvedAnalyzer.parseRepoUrl("git@gitserver:team/package.git"));
+        assertArrayEquals(new String[]{"gitserver/team", "package"},
+                SwiftPackageResolvedAnalyzer.parseRepoUrl("gitserver:team/package.git"));
+        assertArrayEquals(new String[]{"github.com/apple", "swift-collections"},
+                SwiftPackageResolvedAnalyzer.parseRepoUrl("ssh://git@github.com/apple/swift-collections.git"));
+        assertArrayEquals(new String[]{"gitlab.com/group/subgroup", "my-pkg"},
+                SwiftPackageResolvedAnalyzer.parseRepoUrl("https://gitlab.com/group/subgroup/my-pkg.git"));
+        assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl(null));
+        assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl(""));
+        assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl("/local/path/pkg"));
+        assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl("C:/team/package.git"));
+        assertNull(SwiftPackageResolvedAnalyzer.parseRepoUrl("https://github.com/only-one-segment"));
     }
 
     @Test
