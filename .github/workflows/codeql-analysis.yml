@@ -59,7 +59,7 @@ jobs:
 
     - run: >
         ./mvnw -V
-        clean package -DskipTests=true
+        clean package -DskipTests -DskipITs
         --no-transfer-progress --batch-mode -Dstyle.color=always
 
     - name: Perform CodeQL Analysis
