@@ -300,6 +300,41 @@
             <evidence type="product" source="hint analyzer" name="product" value="the_bouncy_castle_crypto_package_for_java" confidence="HIGH"/>
         </add>
     </hint>
+    <!-- false negative per issue #8980: since August 2025 the bcorg CNA publishes CVEs against
+         three product CPEs with independent version streams, while older CVEs remain registered
+         under the legacy product names covered by the hints above. The artifactId suffix
+         determines the product line: -jdk* is the rolling BC Java line, -lts*on is the
+         Java LTS line and -fips is the BC-FJA (FIPS API) line. -->
+    <hint>
+        <given>
+            <evidence regex="true" type="product" source="pom" name="artifactid" value="^bc[a-z0-9-]*-jdk\d.*$"/>
+            <evidence regex="true" type="product" source="file" name="name" value="^bc[a-z0-9-]*-jdk\d.*$"/>
+        </given>
+        <add>
+            <evidence type="product" source="hint analyzer" name="product" value="bc-java" confidence="HIGHEST"/>
+            <evidence type="vendor" source="hint analyzer" name="vendor" value="bouncycastle" confidence="HIGHEST"/>
+        </add>
+    </hint>
+    <hint>
+        <given>
+            <evidence regex="true" type="product" source="pom" name="artifactid" value="^bc[a-z0-9-]*-lts\d+on$"/>
+            <evidence regex="true" type="product" source="file" name="name" value="^bc[a-z0-9-]*-lts\d+on$"/>
+        </given>
+        <add>
+            <evidence type="product" source="hint analyzer" name="product" value="bouncy_castle_for_java_lts" confidence="HIGHEST"/>
+            <evidence type="vendor" source="hint analyzer" name="vendor" value="bouncycastle" confidence="HIGHEST"/>
+        </add>
+    </hint>
+    <hint>
+        <given>
+            <evidence regex="true" type="product" source="pom" name="artifactid" value="^bc[a-z0-9-]*-fips(-debug)?$"/>
+            <evidence regex="true" type="product" source="file" name="name" value="^bc[a-z0-9-]*-fips(-debug)?$"/>
+        </given>
+        <add>
+            <evidence type="product" source="hint analyzer" name="product" value="fips_java_api" confidence="HIGHEST"/>
+            <evidence type="vendor" source="hint analyzer" name="vendor" value="bouncycastle" confidence="HIGHEST"/>
+        </add>
+    </hint>
     <hint>
         <given>
             <evidence regex="true" type="vendor" source="pom" name="groupid" value="^.*[\.-]ws([\.-].*)?$"/>

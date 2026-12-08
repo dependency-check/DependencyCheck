@@ -137,6 +137,69 @@ class HintAnalyzerTest extends BaseDBTestCase {
         assertEquals(2, d.getEvidence(EvidenceType.VERSION).size(), "version evidence mismatch");
     }
 
+    /**
+     * Test that the Bouncy Castle artifacts of the rolling BC Java line are
+     * mapped to the current {@code bc-java} product CPE. Since August 2025 the
+     * bcorg CNA publishes CVEs against {@code bc-java},
+     * {@code bouncy_castle_for_java_lts} and {@code fips_java_api} instead of
+     * the legacy product names, so artifacts that only carry the legacy
+     * product evidence miss all recent CVEs (issue #8980).
+     */
+    @Test
+    void testAnalyzeBouncyCastle() throws Exception {
+        File bcutil = BaseTest.getResourceAsFile(this, "bcutil-jdk18on-1.83.jar");
+        File bcutilLts = BaseTest.getResourceAsFile(this, "bcutil-lts8on-2.73.12.jar");
+        File bcutilFips = BaseTest.getResourceAsFile(this, "bcutil-fips-2.1.4.jar");
+        File spring = BaseTest.getResourceAsFile(this, "spring-core-3.0.0.RELEASE.jar");
+        getSettings().setBoolean(Settings.KEYS.AUTO_UPDATE, false);
+        getSettings().setBoolean(Settings.KEYS.ANALYZER_NEXUS_ENABLED, false);
+        getSettings().setBoolean(Settings.KEYS.ANALYZER_CENTRAL_ENABLED, false);
+        try (Engine engine = new Engine(getSettings())) {
+            engine.scan(bcutil);
+            engine.scan(bcutilLts);
+            engine.scan(bcutilFips);
+            engine.scan(spring);
+            engine.analyzeDependencies();
+            Dependency bcdep = null;
+            Dependency ltsdep = null;
+            Dependency fipsdep = null;
+            Dependency sdep = null;
+            for (Dependency d : engine.getDependencies()) {
+                if (d.getActualFile().equals(bcutil)) {
+                    bcdep = d;
+                } else if (d.getActualFile().equals(bcutilLts)) {
+                    ltsdep = d;
+                } else if (d.getActualFile().equals(bcutilFips)) {
+                    fipsdep = d;
+                } else if (d.getActualFile().equals(spring)) {
+                    sdep = d;
+                }
+            }
+            final Evidence bcProduct = new Evidence("hint analyzer", "product", "bc-java", Confidence.HIGHEST, true);
+            final Evidence bcVendor = new Evidence("hint analyzer", "vendor", "bouncycastle", Confidence.HIGHEST, true);
+            final Evidence ltsProduct = new Evidence("hint analyzer", "product", "bouncy_castle_for_java_lts", Confidence.HIGHEST, true);
+            final Evidence fipsProduct = new Evidence("hint analyzer", "product", "fips_java_api", Confidence.HIGHEST, true);
+
+            assertTrue(bcdep.contains(EvidenceType.PRODUCT, bcProduct));
+            assertTrue(bcdep.contains(EvidenceType.VENDOR, bcVendor));
+            assertFalse(bcdep.contains(EvidenceType.PRODUCT, ltsProduct));
+            assertFalse(bcdep.contains(EvidenceType.PRODUCT, fipsProduct));
+
+            assertTrue(ltsdep.contains(EvidenceType.PRODUCT, ltsProduct));
+            assertTrue(ltsdep.contains(EvidenceType.VENDOR, bcVendor));
+            assertFalse(ltsdep.contains(EvidenceType.PRODUCT, bcProduct));
+            assertFalse(ltsdep.contains(EvidenceType.PRODUCT, fipsProduct));
+
+            assertTrue(fipsdep.contains(EvidenceType.PRODUCT, fipsProduct));
+            assertTrue(fipsdep.contains(EvidenceType.VENDOR, bcVendor));
+            assertFalse(fipsdep.contains(EvidenceType.PRODUCT, bcProduct));
+            assertFalse(fipsdep.contains(EvidenceType.PRODUCT, ltsProduct));
+
+            assertFalse(sdep.contains(EvidenceType.PRODUCT, bcProduct));
+            assertFalse(sdep.contains(EvidenceType.VENDOR, bcVendor));
+        }
+    }
+
     @Nested
     class CoreHintsLoading {
         @Test
