@@ -26,6 +26,8 @@ jobs:
         with:
           ref: generatedSuppressions
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
       - run: |
           npm install fast-xml-parser@4.0.9
           npm install fs
