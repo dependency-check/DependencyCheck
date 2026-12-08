@@ -370,51 +370,14 @@ Copyright (c) 2012 - Jeremy Long
                 </configuration>
             </plugin>
             <plugin>
-                <groupId>io.github.git-commit-id</groupId>
-                <artifactId>git-commit-id-maven-plugin</artifactId>
-                <version>10.0.1</version>
-                <executions>
-                    <execution>
-                        <id>git-info</id>
-                        <goals>
-                            <goal>revision</goal>
-                        </goals>
-                        <phase>initialize</phase>
-                    </execution>
-                </executions>
-                <configuration>
-                    <failOnNoGitDirectory>false</failOnNoGitDirectory>
-                    <dateFormat>yyyy-MM-dd'T'HH:mm:ss'Z'</dateFormat>
-                    <dateFormatTimeZone>Zulu</dateFormatTimeZone>
-                    <generateGitPropertiesFile>true</generateGitPropertiesFile>
-                    <gitDescribe>
-                        <tags>true</tags>
-                    </gitDescribe>
-                    <commitIdGenerationMode>full</commitIdGenerationMode>
-                    <excludeProperties>
-                        <excludeProperty>git.build.time</excludeProperty>
-                        <excludeProperty>git.build.user.*</excludeProperty>
-                        <excludeProperty>git.build.host</excludeProperty>
-                        <excludeProperty>git.commit.user.*</excludeProperty>
-                        <excludeProperty>git.tags</excludeProperty>
-                        <excludeProperty>git.total.commit.count</excludeProperty>
-                    </excludeProperties>
-                </configuration>
-            </plugin>
-            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-artifact-plugin</artifactId>
-                <version>3.7.0</version>
                 <executions>
                     <execution>
                         <goals>
-                            <goal>buildinfo</goal>
+                            <goal>check-buildplan</goal>
                         </goals>
-                        <phase>verify</phase>
-                        <configuration>
-                            <outputTimestamp>${git.commit.time}</outputTimestamp>
-                            <reproducible>true</reproducible>
-                        </configuration>
+                        <phase>validate</phase>
                     </execution>
                 </executions>
             </plugin>
