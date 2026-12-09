@@ -74,9 +74,7 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: >
           ./mvnw -V
-          verify -PFullIntegrationTesting
-          source:jar javadoc:jar site
-          -Prelease gpg:sign deploy site:stage 
+          deploy site site:stage -Prelease -PFullIntegrationTesting
           --no-transfer-progress --batch-mode -Dstyle.color=always
       - name: Archive code coverage results
         id: archive-coverage
