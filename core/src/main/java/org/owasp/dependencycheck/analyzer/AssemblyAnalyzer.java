@@ -118,6 +118,20 @@ public class AssemblyAnalyzer extends AbstractFileTypeAnalyzer {
     }
 
     /**
+     * Builds the process that runs GrokAssembly. The assembly targets .NET 8,
+     * but the host may only have a newer runtime installed; LatestMajor lets
+     * the host run it on any later compatible runtime.
+     *
+     * @param args the command and arguments
+     * @return the configured process builder
+     */
+    protected ProcessBuilder buildProcessBuilder(List<String> args) {
+        final ProcessBuilder pb = new ProcessBuilder(args);
+        pb.environment().put("DOTNET_ROLL_FORWARD", "LatestMajor");
+        return pb;
+    }
+
+    /**
      * Performs the analysis on a single Dependency.
      *
      * @param dependency the dependency to analyze
@@ -142,7 +156,7 @@ public class AssemblyAnalyzer extends AbstractFileTypeAnalyzer {
         final AssemblyData data;
         final List<String> args = new ArrayList<>(baseArgumentList);
         args.add(dependency.getActualFilePath());
-        final ProcessBuilder pb = new ProcessBuilder(args);
+        final ProcessBuilder pb = buildProcessBuilder(args);
         try {
             final Process proc = pb.start();
             try (GrokAssemblyProcessor processor = new GrokAssemblyProcessor();
@@ -353,40 +367,40 @@ public class AssemblyAnalyzer extends AbstractFileTypeAnalyzer {
                     + "'exe' or 'dll' was scanned. The 'dotnet' executable could not be found on "
                     + "the path; either disable the Assembly Analyzer or add the path to dotnet "
                     + "core in the configuration.");
-            LOGGER.error("The dotnet 8.0 core runtime or SDK is required to analyze assemblies");
+            LOGGER.error("A .NET 8.0 or newer runtime or SDK is required to analyze assemblies");
             LOGGER.error("----------------------------------------------------");
             return;
         }
         try {
-            final ProcessBuilder pb = new ProcessBuilder(baseArgumentList);
+            final ProcessBuilder pb = buildProcessBuilder(baseArgumentList);
             final Process p = pb.start();
             try (ProcessReader processReader = new ProcessReader(p)) {
                 processReader.readAll();
                 final String error = processReader.getError();
                 if (p.exitValue() != 1 || !StringUtils.isBlank(error)) {
                     LOGGER.warn("An error occurred with the .NET AssemblyAnalyzer, please see the log for more details.\n"
-                    + "dependency-check requires dotnet 8.0 core runtime or sdk to be installed to analyze assemblies.");
+                    + "dependency-check requires a .NET 8.0 or newer runtime or sdk to be installed to analyze assemblies.");
                     LOGGER.debug("GrokAssembly.dll is not working properly: {}", error);
                     grokAssembly = null;
                     setEnabled(false);
-                    throw new InitializationException("Could not execute .NET AssemblyAnalyzer, is the dotnet 8.0 runtime or sdk installed?");
+                    throw new InitializationException("Could not execute .NET AssemblyAnalyzer, is a .NET 8.0 or newer runtime or sdk installed?");
                 }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             LOGGER.warn("An error occurred with the .NET AssemblyAnalyzer;\n"
-                    + "dependency-check requires dotnet 8.0 core runtime or sdk to be installed to analyze assemblies;\n"
+                    + "dependency-check requires a .NET 8.0 or newer runtime or sdk to be installed to analyze assemblies;\n"
                     + "this can be ignored unless you are scanning .NET DLLs. Please see the log for more details.");
             LOGGER.debug("Could not execute GrokAssembly {}", e.getMessage());
             setEnabled(false);
             throw new InitializationException("An error occurred with the .NET AssemblyAnalyzer", e);
         } catch (IOException e) {
             LOGGER.warn("An error occurred with the .NET AssemblyAnalyzer;\n"
-                    + "dependency-check requires dotnet 8.0 core to be installed to analyze assemblies;\n"
+                    + "dependency-check requires a .NET 8.0 or newer runtime to be installed to analyze assemblies;\n"
                     + "this can be ignored unless you are scanning .NET DLLs. Please see the log for more details.");
             LOGGER.debug("Could not execute GrokAssembly {}", e.getMessage());
             setEnabled(false);
-            throw new InitializationException("An error occurred with the .NET AssemblyAnalyzer, is the dotnet 8.0 runtime or sdk installed?", e);
+            throw new InitializationException("An error occurred with the .NET AssemblyAnalyzer, is a .NET 8.0 or newer runtime or sdk installed?", e);
         }
     }
 
