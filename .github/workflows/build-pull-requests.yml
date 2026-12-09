@@ -24,22 +24,22 @@ jobs:
     runs-on: ubuntu-latest 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Check ODC Data Cache
-        id: odc-data-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: core/target/data
-          key: odc-data
       - name: Set up JDKs
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          java-version: | # last version takes precedence as default
-            ${{ matrix.jdk_test_version }}
-            ${{ matrix.jdk_default_version }}
+          java-version: | # all test JDKs (keep in sync with matrix) so the cache-saving job saves them all; last is default
+            11
+            17
+            21
+            25
           distribution: 'zulu'
           check-latest: true
           cache: 'maven'
-          cache-dependency-path: '**/pom.xml'
+          cache-dependency-path: | # primary POMs only; ignore test resource POMs managed separately
+            pom.xml
+            */pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+          cache-read-only: ${{ matrix.jdk_test_version != matrix.jdk_default_version }} # only one job saves caches (incl. JDKs)
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10' # For tests
@@ -51,7 +51,7 @@ jobs:
         id: build
         run: >
           ./mvnw -V -pl '!maven' -am 
-          clean verify
+          verify
           -Dtoolchain.jdk.test.version=${{ matrix.jdk_test_version }} -Dtoolchain.jdk.test.home="$JAVA_HOME_${{ matrix.jdk_test_version }}_X64" 
           ${{ matrix.jdk_test_version == matrix.jdk_default_version && 'source:jar javadoc:jar site' || '' }}
           --no-transfer-progress --batch-mode -Dstyle.color=always
@@ -113,13 +113,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: maven/target/local-repo
-          key: mvn-it-repo
-      - name: Check ODC Data Cache
-        id: odc-data-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: core/target/data
-          key: odc-data
+          key: mvn-it-repo-${{ hashFiles('maven/src/it/**/pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: mvn-it-repo-
       - name: Set up JDKs
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -129,7 +124,11 @@ jobs:
           distribution: 'zulu'
           check-latest: true
           cache: 'maven'
-          cache-dependency-path: '**/pom.xml'
+          cache-dependency-path: | # primary POMs only; ignore test resource POMs managed separately
+            pom.xml
+            */pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+          cache-read-only: true # only the default JDK build job should save the Maven cache
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10' # For tests
@@ -143,7 +142,7 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: >
           ./mvnw -V -pl maven -am 
-          clean verify -DskipTests -DskipITs -PFullIntegrationTesting
+          verify -DskipTests -DskipITs -PFullIntegrationTesting
           -Dtoolchain.jdk.test.version=${{ matrix.jdk_test_version }} -Dtoolchain.jdk.test.home="$JAVA_HOME_${{ matrix.jdk_test_version }}_X64"
           --no-transfer-progress --batch-mode -Dstyle.color=always
       - name: Archive IT test logs
@@ -175,7 +174,11 @@ jobs:
           distribution: 'zulu'
           check-latest: true
           cache: 'maven'
-          cache-dependency-path: '**/pom.xml'
+          cache-dependency-path: | # primary POMs only; ignore test resource POMs managed separately
+            pom.xml
+            */pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+          cache-read-only: true # only the default JDK build job should save the Maven cache
       - name: Checkstyle
         id: checkstyle
         run: >
@@ -205,7 +208,11 @@ jobs:
           distribution: 'zulu'
           check-latest: true
           cache: 'maven'
-          cache-dependency-path: '**/pom.xml'
+          cache-dependency-path: | # primary POMs only; ignore test resource POMs managed separately
+            pom.xml
+            */pom.xml
+            .mvn/wrapper/maven-wrapper.properties
+          cache-read-only: true # only the default JDK build job should save the Maven cache
       - name: Download release build
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
