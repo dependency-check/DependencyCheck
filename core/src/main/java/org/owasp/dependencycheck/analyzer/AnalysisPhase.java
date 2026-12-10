@@ -115,7 +115,7 @@ public enum AnalysisPhase {
     POST_IDENTIFIER_ANALYSIS,
     /**
      * Pre finding analysis phase.
-     * @implNote No analyzers bound to this phase
+     * @implNote Bound analyzers are {@link CpeAliasAnalyzer}
      */
     PRE_FINDING_ANALYSIS,
     /**
