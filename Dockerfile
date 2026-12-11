@@ -1,10 +1,10 @@
-FROM golang:1.27.4-alpine AS go
+FROM golang:1.27-alpine AS go
 
 FROM azul/zulu-openjdk-alpine:25 AS jlink
 
 RUN "$JAVA_HOME/bin/jlink" --compress=zip-6 --module-path /opt/java/openjdk/jmods --add-modules java.base,java.compiler,java.datatransfer,jdk.crypto.ec,java.desktop,java.instrument,java.logging,java.management,java.naming,java.rmi,java.scripting,java.security.sasl,java.sql,java.transaction.xa,java.xml,jdk.unsupported,jdk.net --output /jlinked
 
-FROM mcr.microsoft.com/dotnet/runtime:8.0-alpine
+FROM mcr.microsoft.com/dotnet/runtime:10.0-alpine
 
 ARG VERSION
 ARG POSTGRES_DRIVER_VERSION
