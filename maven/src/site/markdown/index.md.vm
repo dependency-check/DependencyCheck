@@ -245,3 +245,58 @@ Suppress false positives using multiple suppression files (E.g. a company-wide s
     ...
 </project>
 ```
+
+$H$H$H Example 8:
+Configure a shared suppression file in a multi-module Maven build.
+
+When the check goal runs in several reactor modules, place the suppression file at the reactor root and reference it from the parent POM. The plugin resolves each `<suppressionFile>` value as a local path, a URL, or a classpath resource; using an absolute path built from `${maven.multiModuleProjectDirectory}` keeps every module pointing at the same file no matter which directory Maven is invoked from.
+
+```xml
+<project>
+    ...
+    <build>
+        ...
+        <plugins>
+            ...
+            <plugin>
+                <groupId>org.owasp</groupId>
+                <artifactId>dependency-check-maven</artifactId>
+                <version>${project.version}</version>
+                <configuration>
+                    <suppressionFiles>
+                        <suppressionFile>${maven.multiModuleProjectDirectory}/config/dependency-check-suppressions.xml</suppressionFile>
+                    </suppressionFiles>
+                </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            ...
+        </plugins>
+        ...
+    </build>
+    ...
+</project>
+```
+
+Because `update-only` is an aggregator goal, run it once from the reactor root (not from each module) to refresh the NVD cache for the whole build. When you invoke a goal from the command line by its short prefix, add the plugin group to your `~/.m2/settings.xml` so Maven can resolve the `dependency-check` prefix:
+
+```xml
+<settings>
+    ...
+    <pluginGroups>
+        <pluginGroup>org.owasp</pluginGroup>
+    </pluginGroups>
+    ...
+</settings>
+```
+
+With the group registered, `mvn dependency-check:update-only` resolves the plugin even when it is only declared in a parent POM or invoked before any module has been built. Alternatively, call the goal with its fully qualified name, which does not require a prefix lookup:
+
+```bash
+mvn org.owasp:dependency-check-maven:update-only
+```
