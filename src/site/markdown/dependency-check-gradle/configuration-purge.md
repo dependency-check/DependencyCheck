@@ -46,9 +46,9 @@ dependencyCheck {
 
 The following properties can be configured in the dependencyCheckPurge task. However, they are less frequently changed.
 
-| Config Group | Property  | Description                                                                              | Default Value |
-|--------------|-----------|------------------------------------------------------------------------------------------|---------------|
-| data         | directory | Sets the data directory to hold SQL CVEs contents. This should generally not be changed. | &nbsp;        |
+| Config Group | Property  | Description                                                                              | Default Value                        |
+|--------------|-----------|------------------------------------------------------------------------------------------|--------------------------------------|
+| data         | directory | Sets the data directory to hold SQL CVEs contents. This should generally not be changed. | ~/.gradle/dependency-check-data/11.0 |
 
 #### Example
 
