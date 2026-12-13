@@ -20,7 +20,7 @@ Copyright (c) 2013 Jeremy Long. All Rights Reserved.
     <parent>
         <groupId>org.owasp</groupId>
         <artifactId>dependency-check-parent</artifactId>
-        <version>13.1.0-SNAPSHOT</version>
+        <version>13.1.0</version>
     </parent>
     <artifactId>dependency-check-maven</artifactId>
     <packaging>maven-plugin</packaging>
@@ -36,7 +36,7 @@ Copyright (c) 2013 Jeremy Long. All Rights Reserved.
         <connection>scm:git:https://github.com/dependency-check/DependencyCheck</connection>
         <url>https://github.com/dependency-check/DependencyCheck/tree/main/maven</url>
         <developerConnection>scm:git:git@github.com/dependency-check/DependencyCheck.git</developerConnection>
-        <tag>HEAD</tag>
+        <tag>v13.1.0</tag>
     </scm>
     <prerequisites>
         <maven>${maven.api.version}</maven>
@@ -283,7 +283,7 @@ Copyright (c) 2013 Jeremy Long. All Rights Reserved.
                 <reportSets>
                     <reportSet>
                         <!-- Don't generate any reports other than ones from the maven-plugin-report-plugin -->
-                        <reports/>
+                        <reports />
                     </reportSet>
                 </reportSets>
             </plugin>
