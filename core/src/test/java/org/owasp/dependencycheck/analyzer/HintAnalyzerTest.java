@@ -17,6 +17,8 @@ package org.owasp.dependencycheck.analyzer;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.owasp.dependencycheck.BaseDBTestCase;
 import org.owasp.dependencycheck.BaseTest;
 import org.owasp.dependencycheck.Engine;
@@ -135,6 +137,102 @@ class HintAnalyzerTest extends BaseDBTestCase {
         assertEquals(1, d.getEvidence(EvidenceType.VENDOR).size(), "vendor evidence mismatch");
         assertEquals(1, d.getEvidence(EvidenceType.PRODUCT).size(), "product evidence mismatch");
         assertEquals(2, d.getEvidence(EvidenceType.VERSION).size(), "version evidence mismatch");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "bcprov-jdk18on, HIGHEST",
+        "bcpg-jdk18on, HIGHEST",
+        "bcprov-ext-jdk15on, HIGHEST",
+        "bcpkix-jdk15to18, HIGHEST"
+    })
+    void testBcJavaHintKeepsLegacyProduct(String artifactId, Confidence confidence) throws Exception {
+        getSettings().removeProperty(Settings.KEYS.HINTS_FILE);
+        HintAnalyzer instance = new HintAnalyzer();
+        instance.initialize(getSettings());
+        instance.prepare(null);
+        Dependency dependency = new Dependency();
+        dependency.addEvidence(EvidenceType.PRODUCT, "pom", "artifactid", artifactId, confidence);
+
+        instance.analyze(dependency, null);
+
+        assertTrue(dependency.getEvidence(EvidenceType.PRODUCT).stream()
+                .anyMatch(e -> "hint analyzer".equals(e.getSource())
+                        && "bouncy_castle_for_java".equals(e.getValue()) && e.getConfidence() == Confidence.HIGHEST));
+        assertTrue(dependency.getEvidence(EvidenceType.PRODUCT).stream()
+                .anyMatch(e -> "hint analyzer".equals(e.getSource())
+                        && "bc-java".equals(e.getValue()) && e.getConfidence() == Confidence.HIGHEST));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "bcprov-lts8on, pom, bouncy_castle_for_java_lts",
+        "bcprov-lts8on, file, bouncy_castle_for_java_lts",
+        "bcpkix-lts8on, file, bouncy_castle_for_java_lts",
+        "bc-fips, pom, fips_java_api",
+        "bc-fips, file, fips_java_api",
+        "bcutil-fips, file, fips_java_api"
+    })
+    void testBcLtsAndFipsHints(String artifactId, String source, String expectedProduct) throws Exception {
+        getSettings().removeProperty(Settings.KEYS.HINTS_FILE);
+        HintAnalyzer instance = new HintAnalyzer();
+        instance.initialize(getSettings());
+        instance.prepare(null);
+        Dependency dependency = new Dependency();
+        dependency.addEvidence(EvidenceType.PRODUCT, source,
+                "pom".equals(source) ? "artifactid" : "name", artifactId, Confidence.HIGH);
+
+        instance.analyze(dependency, null);
+
+        assertTrue(dependency.getEvidence(EvidenceType.PRODUCT).stream()
+                .anyMatch(e -> "hint analyzer".equals(e.getSource())
+                        && expectedProduct.equals(e.getValue()) && e.getConfidence() == Confidence.HIGH));
+        assertFalse(dependency.getEvidence(EvidenceType.PRODUCT).stream()
+                .anyMatch(e -> "hint analyzer".equals(e.getSource()) && "bc-java".equals(e.getValue())));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "bcprov-lts8on, pom",
+        "bc-fips, pom",
+        "other-jdk18on, pom",
+        "bcprov-jdk18on, file"
+    })
+    void testBcJavaHintExcludesOtherArtifacts(String artifactId, String source) throws Exception {
+        getSettings().removeProperty(Settings.KEYS.HINTS_FILE);
+        HintAnalyzer instance = new HintAnalyzer();
+        instance.initialize(getSettings());
+        instance.prepare(null);
+        Dependency dependency = new Dependency();
+        dependency.addEvidence(EvidenceType.PRODUCT, source, "artifactid", artifactId, Confidence.HIGHEST);
+
+        instance.analyze(dependency, null);
+
+        assertFalse(dependency.getEvidence(EvidenceType.PRODUCT).stream()
+                .anyMatch(e -> "hint analyzer".equals(e.getSource()) && "bc-java".equals(e.getValue())));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "bcc-lts8on, file",
+        "other-lts8on, file",
+        "other-fips, file",
+        "bcprov-jdk18on, file"
+    })
+    void testBcLtsAndFipsHintsExcludeOtherFileNames(String fileName, String source) throws Exception {
+        getSettings().removeProperty(Settings.KEYS.HINTS_FILE);
+        HintAnalyzer instance = new HintAnalyzer();
+        instance.initialize(getSettings());
+        instance.prepare(null);
+        Dependency dependency = new Dependency();
+        dependency.addEvidence(EvidenceType.PRODUCT, source, "name", fileName, Confidence.HIGH);
+
+        instance.analyze(dependency, null);
+
+        assertFalse(dependency.getEvidence(EvidenceType.PRODUCT).stream()
+                .anyMatch(e -> "hint analyzer".equals(e.getSource())
+                        && ("bouncy_castle_for_java_lts".equals(e.getValue())
+                        || "fips_java_api".equals(e.getValue()))));
     }
 
     @Nested
