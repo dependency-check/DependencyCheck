@@ -19,6 +19,7 @@ package org.owasp.dependencycheck.data.ruby;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
@@ -57,6 +58,14 @@ public final class BundleAuditJsonParser {
             .registerModule(new JavaTimeModule())
             .readerFor(Report.class);
 
+    /**
+     * Appended to parse failures as a hint rather than a diagnosis, since the
+     * output can also be missing or invalid for other reasons, such as a
+     * failure to download ruby-advisory-db.
+     */
+    private static final String VERSION_REQUIREMENT =
+            " (`bundle-audit check --format json` requires bundler-audit 0.8.0 or later)";
+
     private BundleAuditJsonParser() {
     }
 
@@ -69,11 +78,13 @@ public final class BundleAuditJsonParser {
      */
     public static Report parse(Reader reader) throws AnalysisException {
         final Report report;
-        try {
-            report = READER.readValue(reader);
+        try (JsonParser parser = READER.createParser(reader)) {
+            if (parser.nextToken() == null) {
+                throw new AnalysisException("bundle-audit produced no output" + VERSION_REQUIREMENT);
+            }
+            report = READER.readValue(parser);
         } catch (IOException ex) {
-            throw new AnalysisException("Unable to parse the output of `bundle-audit check --format json`; "
-                    + "bundler-audit 0.8.0 or later is required", ex);
+            throw new AnalysisException("bundle-audit output is not a valid JSON report" + VERSION_REQUIREMENT, ex);
         }
         if (report == null || report.results == null) {
             throw new AnalysisException("bundle-audit JSON report is missing the `results` array");

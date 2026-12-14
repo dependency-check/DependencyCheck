@@ -23,14 +23,15 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.owasp.dependencycheck.BaseTest;
 import org.owasp.dependencycheck.Engine;
-import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
+import org.owasp.dependencycheck.data.ruby.BundleAuditJsonParser;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.dependency.Reference;
 import org.owasp.dependencycheck.dependency.Vulnerability;
 import org.owasp.dependencycheck.dependency.naming.Identifier;
 
-import java.io.ByteArrayInputStream;
-import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -40,7 +41,6 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -52,10 +52,8 @@ class BundlerAuditProcessorTest extends BaseTest {
     private List<Dependency> process(String resource) throws Exception {
         final Engine engine = mock(Engine.class);
         final Dependency gemLock = new Dependency(BaseTest.getResourceAsFile(this, "ruby/vulnerable/gems/sinatra/Gemfile.lock"));
-        try (InputStream in = BaseTest.getResourceAsStream(this, resource);
-                BundlerAuditProcessor processor = new BundlerAuditProcessor(gemLock, engine)) {
-            processor.setInput(in);
-            processor.run();
+        try (Reader json = new InputStreamReader(BaseTest.getResourceAsStream(this, resource), StandardCharsets.UTF_8)) {
+            new BundlerAuditProcessor(gemLock, engine).process(BundleAuditJsonParser.parse(json));
         }
         final ArgumentCaptor<Dependency> captor = ArgumentCaptor.forClass(Dependency.class);
         verify(engine, org.mockito.Mockito.atLeast(0)).addDependency(captor.capture());
@@ -153,11 +151,7 @@ class BundlerAuditProcessorTest extends BaseTest {
                 + "\"unaffected_versions\":[],\"patched_versions\":[\">= 1.5.2\"],\"criticality\":\"high\"}}]}";
         final Engine engine = mock(Engine.class);
         final Dependency gemLock = new Dependency(BaseTest.getResourceAsFile(this, "ruby/vulnerable/gems/sinatra/Gemfile.lock"));
-        try (InputStream in = new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
-                BundlerAuditProcessor processor = new BundlerAuditProcessor(gemLock, engine)) {
-            processor.setInput(in);
-            processor.run();
-        }
+        new BundlerAuditProcessor(gemLock, engine).process(BundleAuditJsonParser.parse(new StringReader(json)));
         final ArgumentCaptor<Dependency> captor = ArgumentCaptor.forClass(Dependency.class);
         verify(engine).addDependency(captor.capture());
         final Map<String, Vulnerability> vulns = byName(captor.getValue());
@@ -181,11 +175,7 @@ class BundlerAuditProcessorTest extends BaseTest {
                 + "\"unaffected_versions\":[],\"patched_versions\":[\">= 1.0.1\"],\"criticality\":\"high\"}}]}";
         final Engine engine = mock(Engine.class);
         final Dependency gemLock = new Dependency(BaseTest.getResourceAsFile(this, "ruby/vulnerable/gems/sinatra/Gemfile.lock"));
-        try (InputStream in = new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
-                BundlerAuditProcessor processor = new BundlerAuditProcessor(gemLock, engine)) {
-            processor.setInput(in);
-            processor.run();
-        }
+        new BundlerAuditProcessor(gemLock, engine).process(BundleAuditJsonParser.parse(new StringReader(json)));
         final ArgumentCaptor<Dependency> captor = ArgumentCaptor.forClass(Dependency.class);
         verify(engine).addDependency(captor.capture());
         final Vulnerability v = byName(captor.getValue()).get("GHSA-aaaa-bbbb-cccc");
@@ -203,22 +193,9 @@ class BundlerAuditProcessorTest extends BaseTest {
     void testNoResultsAddsNoDependencies() throws Exception {
         final Engine engine = mock(Engine.class);
         final Dependency gemLock = new Dependency(BaseTest.getResourceAsFile(this, "ruby/vulnerable/gems/sinatra/Gemfile.lock"));
-        try (InputStream in = BaseTest.getResourceAsStream(this, "ruby/bundle-audit/empty.json");
-                BundlerAuditProcessor processor = new BundlerAuditProcessor(gemLock, engine)) {
-            processor.setInput(in);
-            processor.run();
+        try (Reader json = new InputStreamReader(BaseTest.getResourceAsStream(this, "ruby/bundle-audit/empty.json"), StandardCharsets.UTF_8)) {
+            new BundlerAuditProcessor(gemLock, engine).process(BundleAuditJsonParser.parse(json));
         }
         verify(engine, never()).addDependency(any());
-    }
-
-    @Test
-    void testTextOutputIsRejected() {
-        final Engine engine = mock(Engine.class);
-        final Dependency gemLock = new Dependency(BaseTest.getResourceAsFile(this, "ruby/vulnerable/gems/sinatra/Gemfile.lock"));
-        final InputStream in = new ByteArrayInputStream("Name: actionview\nVersion: 7.2.4\n".getBytes(StandardCharsets.UTF_8));
-        final BundlerAuditProcessor processor = new BundlerAuditProcessor(gemLock, engine);
-        processor.setInput(in);
-        processor.run();
-        assertThrows(AnalysisException.class, processor::close);
     }
 }

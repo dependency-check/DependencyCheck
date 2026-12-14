@@ -140,6 +140,12 @@ class BundleAuditJsonParserTest extends BaseTest {
     }
 
     @Test
+    void testEmptyOutputIsRejectedWithExplanation() {
+        final AnalysisException ex = assertThrows(AnalysisException.class, () -> BundleAuditJsonParser.parse(new StringReader("")));
+        assertTrue(ex.getMessage().contains("produced no output"), ex.getMessage());
+    }
+
+    @Test
     void testMissingResultsIsRejected() {
         assertThrows(AnalysisException.class, () -> BundleAuditJsonParser.parse(new StringReader("{\"version\":\"0.9.3\"}")));
     }

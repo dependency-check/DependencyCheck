@@ -22,7 +22,6 @@ import com.github.packageurl.PackageURL;
 import com.github.packageurl.PackageURLBuilder;
 import org.jspecify.annotations.NonNull;
 import org.owasp.dependencycheck.Engine;
-import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.data.ruby.BundleAuditJsonParser;
 import org.owasp.dependencycheck.data.ruby.BundleAuditJsonParser.Advisory;
 import org.owasp.dependencycheck.data.ruby.BundleAuditJsonParser.Gem;
@@ -36,7 +35,6 @@ import org.owasp.dependencycheck.dependency.VulnerableSoftwareBuilder;
 import org.owasp.dependencycheck.dependency.naming.GenericIdentifier;
 import org.owasp.dependencycheck.dependency.naming.PurlIdentifier;
 import org.owasp.dependencycheck.utils.Checksum;
-import org.owasp.dependencycheck.utils.processing.Processor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import us.springett.parsers.cpe.exceptions.CpeValidationException;
@@ -44,10 +42,6 @@ import us.springett.parsers.cpe.values.Part;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -56,11 +50,11 @@ import static java.util.Objects.requireNonNullElse;
 import static org.owasp.dependencycheck.analyzer.RubyBundleAuditAnalyzer.DEPENDENCY_ECOSYSTEM;
 
 /**
- * Processor for the JSON output of `bundle-audit check --format json`.
+ * Processor for the parsed JSON output of `bundle-audit check --format json`.
  *
  * @author Jeremy Long
  */
-public class BundlerAuditProcessor extends Processor<InputStream> {
+public class BundlerAuditProcessor {
 
     /**
      * The logger.
@@ -74,21 +68,9 @@ public class BundlerAuditProcessor extends Processor<InputStream> {
      * Reference to the dependency-check engine.
      */
     private final Engine engine;
-    /**
-     * Temporary storage for an exception if it occurs during the processing.
-     */
-    private IOException ioException;
-    /**
-     * Temporary storage for an exception if it occurs during the processing.
-     */
-    private AnalysisException analysisException;
-    /**
-     * Temporary storage for an exception if it occurs during the processing.
-     */
-    private CpeValidationException cpeException;
 
     /**
-     * Constructs a new processor to consume the output of `bundler-audit`.
+     * Constructs a new processor for the results of `bundler-audit`.
      *
      * @param gemDependency a reference to `gem.lock` dependency
      * @param engine a reference to the dependency-check engine
@@ -96,43 +78,6 @@ public class BundlerAuditProcessor extends Processor<InputStream> {
     public BundlerAuditProcessor(Dependency gemDependency, Engine engine) {
         this.gemDependency = gemDependency;
         this.engine = engine;
-    }
-
-    /**
-     * Throws any exceptions that occurred during processing.
-     *
-     * @throws IOException thrown if an IO Exception occurred
-     * @throws AnalysisException thrown if the bundle-audit output could not be
-     * parsed
-     * @throws CpeValidationException thrown if a CPE validation exception
-     * occurred
-     */
-    @Override
-    public void close() throws IOException, AnalysisException, CpeValidationException {
-        if (ioException != null) {
-            addSuppressedExceptions(ioException, analysisException, cpeException);
-            throw ioException;
-        }
-        if (analysisException != null) {
-            addSuppressedExceptions(analysisException, cpeException);
-            throw analysisException;
-        }
-        if (cpeException != null) {
-            throw cpeException;
-        }
-    }
-
-    @Override
-    public void run() {
-        try (Reader reader = new InputStreamReader(getInput(), StandardCharsets.UTF_8)) {
-            processResults(BundleAuditJsonParser.parse(reader));
-        } catch (IOException ex) {
-            this.ioException = ex;
-        } catch (AnalysisException ex) {
-            this.analysisException = ex;
-        } catch (CpeValidationException ex) {
-            this.cpeException = ex;
-        }
     }
 
     /**
@@ -144,7 +89,7 @@ public class BundlerAuditProcessor extends Processor<InputStream> {
      * @throws CpeValidationException thrown if the vulnerable software entry
      * could not be built
      */
-    private void processResults(Report report) throws IOException, CpeValidationException {
+    public void process(Report report) throws IOException, CpeValidationException {
         final String parentName = gemDependency.getActualFile().getParentFile().getName();
         final Map<String, Dependency> dependencies = new HashMap<>();
         for (BundleAuditJsonParser.GemResult result : report.getUnpatchedGems()) {
