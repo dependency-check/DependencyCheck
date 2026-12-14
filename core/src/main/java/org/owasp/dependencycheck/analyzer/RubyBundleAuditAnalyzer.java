@@ -21,6 +21,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.owasp.dependencycheck.Engine;
 import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.data.nvd.ecosystem.Ecosystem;
+import org.owasp.dependencycheck.data.ruby.BundleAuditJsonParser;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.exception.InitializationException;
 import org.owasp.dependencycheck.processing.BundlerAuditProcessor;
@@ -35,6 +36,7 @@ import javax.annotation.concurrent.ThreadSafe;
 import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -235,12 +237,11 @@ public class RubyBundleAuditAnalyzer extends AbstractFileTypeAnalyzer {
             needToDisableGemspecAnalyzer = false;
         }
         final File parentFile = dependency.getActualFile().getParentFile();
-        final List<String> bundleAuditArgs = Arrays.asList("check", "--format", "json");
+        final List<String> bundleAuditArgs = Arrays.asList("check", "--quiet", "--format", "json");
 
         final Process process = launchBundleAudit(parentFile, bundleAuditArgs);
-        try (BundlerAuditProcessor processor = new BundlerAuditProcessor(dependency, engine);
-             ProcessReader processReader = new ProcessReader(process, processor)) {
-
+        final String output;
+        try (ProcessReader processReader = new ProcessReader(process)) {
             processReader.readAll();
             final String error = processReader.getError();
             if (StringUtils.isNotBlank(error)) {
@@ -252,12 +253,18 @@ public class RubyBundleAuditAnalyzer extends AbstractFileTypeAnalyzer {
                         + "process; exit code: %s", exitValue);
                 throw new AnalysisException(msg);
             }
+            output = processReader.getOutput();
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
             throw new AnalysisException("bundle-audit process interrupted", ie);
-        } catch (IOException | CpeValidationException ioe) {
-            LOGGER.warn("bundle-audit failure", ioe);
-            throw new AnalysisException("bunder-audit error: " + ioe.getMessage(), ioe);
+        } catch (IOException ioe) {
+            throw new AnalysisException("Unable to read bundle-audit output", ioe);
+        }
+
+        try {
+            new BundlerAuditProcessor(dependency, engine).process(BundleAuditJsonParser.parse(new StringReader(output)));
+        } catch (IOException | CpeValidationException ex) {
+            throw new AnalysisException("Unable to process bundle-audit results", ex);
         }
     }
 }
