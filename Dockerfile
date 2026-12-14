@@ -18,6 +18,7 @@ ENV JAVA_HOME=/opt/jdk
 ENV JAVA_OPTS="-Danalyzer.assembly.dotnet.path=/usr/bin/dotnet -Danalyzer.bundle.audit.path=/usr/bin/bundle-audit -Danalyzer.golang.path=/usr/local/go/bin/go"
 ENV ODC_NAME=dependency-check-docker
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=false
+ENV BUNDLER_AUDIT_DB=/usr/share/dependency-check/ruby-advisory-db
 
 COPY --from=jlink /jlinked /opt/jdk/
 COPY --from=go /usr/local/go/ /usr/local/go/
@@ -36,6 +37,7 @@ RUN apk upgrade --no-cache                                                      
     curl -fSLO "${MAVEN_REPOSITORY_URL}/com/mysql/mysql-connector-j/${MYSQL_DRIVER_VERSION}/mysql-connector-j-${MYSQL_DRIVER_VERSION}.jar" && \
     addgroup -S -g ${GID} ${user} && adduser -S -D -u ${UID} -G ${user} ${user}                      && \
     mkdir /usr/share/dependency-check/data                                                           && \
+    bundle-audit update && git config --system --add safe.directory "${BUNDLER_AUDIT_DB}"            && \
     chown -R ${user}:0 /usr/share/dependency-check                                                   && \
     chmod -R g=u /usr/share/dependency-check                                                         && \
     mkdir /report                                                                                    && \
@@ -49,8 +51,7 @@ RUN find / -path /proc -prune -perm +6000 -type f -exec chmod a-s {} \;
 USER ${UID}
 
 ### Cache pieces needed for the specific run user
-RUN bundle audit update                                                                              && \
-    corepack prepare pnpm@latest yarn@latest --activate                                              && \
+RUN corepack prepare pnpm@latest yarn@latest --activate                                              && \
     printf "enableTelemetry: false\nenableScripts: false\n" >> ${HOME}/.yarnrc.yml                   && \
     rm -rf /tmp/*
 
