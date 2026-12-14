@@ -3,6 +3,9 @@ Gradle Plugin Tasks: Purge
 
 Deletes the local copy of the NVD. This is used to force a refresh of the data.
 
+Note that the purge only deletes the local data stored in `data.directory`. If an external database is configured
+using `data.connectionString`, the purge does not modify that database.
+
 ## Tasks
 
 | Task                                                     | Description                                                                     |
@@ -30,9 +33,9 @@ apply plugin: 'org.owasp.dependencycheck'
 $ gradle dependencyCheckPurge
 ```
 
-| Property    | Description                                                              | Default Value |
-|-------------|--------------------------------------------------------------------------|---------------|
-| failOnError | Fails the build if an error occurs during the dependency-check analysis. | true          |
+| Property    | Description                                                                                                  | Default Value |
+|-------------|--------------------------------------------------------------------------------------------------------------|---------------|
+| failOnError | Fails the build if the local data cannot be purged, including when there is no local database to delete.     | true          |
 
 #### Example
 
@@ -46,9 +49,9 @@ dependencyCheck {
 
 The following properties can be configured in the dependencyCheckPurge task. However, they are less frequently changed.
 
-| Config Group | Property  | Description                                                                              | Default Value |
-|--------------|-----------|------------------------------------------------------------------------------------------|---------------|
-| data         | directory | Sets the data directory to hold SQL CVEs contents. This should generally not be changed. | &nbsp;        |
+| Config Group | Property  | Description                                                                              | Default Value                        |
+|--------------|-----------|------------------------------------------------------------------------------------------|--------------------------------------|
+| data         | directory | Sets the data directory to hold SQL CVEs contents. This should generally not be changed. | ~/.gradle/dependency-check-data/11.0 |
 
 #### Example
 
