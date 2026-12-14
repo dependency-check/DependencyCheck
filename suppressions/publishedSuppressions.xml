@@ -2406,4 +2406,11 @@
     <packageUrl regex="true">^pkg:maven/com\.github\.bbottema/jetbrains-runtime-annotations@.*$</packageUrl>
     <cpe regex="true">cpe:/a:jetbrains:runtime(:.*)?$</cpe>
 </suppress>
+<suppress base="true">
+    <notes><![CDATA[
+    FP per issue #8998
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-loader-tools@.*$</packageUrl>
+    <cpe regex="true">cpe:/a:vmware:spring_tools(:.*)?$</cpe>
+</suppress>
 </suppressions>
