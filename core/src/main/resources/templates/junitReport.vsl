@@ -23,8 +23,14 @@
 #set($vulnCount=0)
 #set($testCount=0)
 #foreach($dependency in $dependencies)
-    #if($dependency.getVulnerabilities().size()==0)
+    #set($depSuppressedCount = $dependency.getSuppressedVulnerabilities().size())
+    #foreach($related in $dependency.getRelatedDependencies())
+        #set($depSuppressedCount = $depSuppressedCount + $related.getSuppressedVulnerabilities().size())
+    #end
+    #if($dependency.getVulnerabilities().size()==0 && $depSuppressedCount==0)
         #set($testCount=$testCount + 1)
+    #else
+        #set($testCount=$testCount + $dependency.getVulnerabilities().size() + $depSuppressedCount)
     #end
     #if($dependency.getVulnerabilities())
         #set($vulnCount=$vulnCount+$dependency.getVulnerabilities().size())

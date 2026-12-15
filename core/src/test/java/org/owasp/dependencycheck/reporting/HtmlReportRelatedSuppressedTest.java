@@ -92,4 +92,46 @@ class HtmlReportRelatedSuppressedTest extends BaseTest {
         assertTrue(junit.contains("location: /app/lib/spring-web-5.3.20.jar"),
                 "Expected related dependency file path in JUnit suppressed testcase");
     }
+
+    @Test
+    void testJunitAggregateTestsCountMatchesRelatedSuppressedCount(@TempDir Path tempDir) throws Exception {
+        Dependency primary = new Dependency(true);
+        primary.setFileName("spring-core-5.3.20.jar");
+        primary.setFilePath("/app/lib/spring-core-5.3.20.jar");
+        primary.setDisplayFileName("spring-core-5.3.20.jar");
+
+        Dependency related = new Dependency(true);
+        related.setFileName("spring-web-5.3.20.jar");
+        related.setFilePath("/app/lib/spring-web-5.3.20.jar");
+        related.setDisplayFileName("spring-web-5.3.20.jar");
+
+        Vulnerability vuln1 = new Vulnerability("CVE-2016-1000027");
+        vuln1.setSource(Vulnerability.Source.NVD);
+        vuln1.setDescription("Spring HTTP invoker deserialization");
+        related.addSuppressedVulnerability(vuln1);
+
+        Vulnerability vuln2 = new Vulnerability("CVE-2022-22965");
+        vuln2.setSource(Vulnerability.Source.NVD);
+        vuln2.setDescription("Spring4Shell");
+        related.addSuppressedVulnerability(vuln2);
+
+        primary.addRelatedDependency(related);
+
+        File junitOut = tempDir.resolve("dependency-check-junit-agg.xml").toFile();
+        ReportGenerator rg = new ReportGenerator(
+                "suppressions-agg-test",
+                Collections.singletonList(primary),
+                Collections.emptyList(),
+                mock(DatabaseProperties.class),
+                getSettings(),
+                null
+        );
+        rg.write(junitOut.getAbsolutePath(), ReportGenerator.Format.JUNIT);
+
+        String junit = Files.readString(junitOut.toPath(), StandardCharsets.UTF_8);
+        assertTrue(junit.contains("<testsuites failures=\"0\" name=\"dependency-check\" tests=\"2\">"),
+                "Expected root testsuites tests count to match suite suppressed testcase count");
+        assertTrue(junit.contains("skipped=\"2\" tests=\"2\""),
+                "Expected testsuite skipped and tests counts to equal 2");
+    }
 }
