@@ -51,6 +51,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -60,6 +61,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
 
 import static org.owasp.dependencycheck.analyzer.AbstractNpmAnalyzer.shouldProcess;
@@ -454,7 +456,19 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
                     ensureReadableJar(archiveExt, in);
                     //zin = new ZipArchiveInputStream(in);
                     zin = new ZipInputStream(in);
-                    extractArchive(zin, destination, engine);
+                    try {
+                        extractArchive(zin, destination, engine);
+                    } catch (ArchiveExtractionException ex) {
+                        if (!isUnsupportedCompressionMethod(ex)) {
+                            throw ex;
+                        }
+                        //java.util.zip only supports stored and deflated entries; commons-compress
+                        //also reads other methods such as Deflate64. ZipFile reads the central
+                        //directory, so it does not hit COMPRESS-562 like ZipArchiveInputStream.
+                        LOGGER.debug("'{}' uses a compression method that java.util.zip does not support, "
+                                + "extracting it with commons-compress", archive.getName());
+                        extractArchive(archive, destination, engine);
+                    }
                 } else if ("tar".equals(archiveExt)) {
                     in = new BufferedInputStream(fis);
                     tin = new TarArchiveInputStream(in);
@@ -606,6 +620,73 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
     }
 
     /**
+     * Checks whether a zip could not be extracted because one of its entries
+     * uses a compression method that java.util.zip does not support, such as
+     * Deflate64.
+     *
+     * @param ex the exception thrown while extracting the zip
+     * @return true if the cause is an unsupported compression method
+     */
+    private static boolean isUnsupportedCompressionMethod(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            //the second message is what java.util.zip reports for such an entry
+            //when it is followed by a data descriptor
+            if (t instanceof ZipException && t.getMessage() != null
+                    && (t.getMessage().contains("invalid compression method")
+                    || t.getMessage().contains("only DEFLATED entries can have EXT descriptor"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Extracts files from a zip using the commons-compress ZipFile, which
+     * supports more compression methods than java.util.zip.
+     *
+     * @param archive the zip to extract files from
+     * @param destination the location to write the files too
+     * @param engine the dependency-check engine
+     * @throws ArchiveExtractionException thrown if there is an exception
+     * extracting files from the archive
+     */
+    private void extractArchive(File archive, File destination, Engine engine) throws ArchiveExtractionException {
+        try (ZipFile zip = ZipFile.builder().setFile(archive).get()) {
+            final Path d = destination.toPath();
+            final Enumeration<ZipArchiveEntry> entries = zip.getEntries();
+            while (entries.hasMoreElements()) {
+                final ZipArchiveEntry entry = entries.nextElement();
+                final Path f = d.resolve(entry.getName()).normalize();
+                if (!f.startsWith(d)) {
+                    LOGGER.debug("ZipSlip detected\n-Destination: " + d + "\n-Path: " + f);
+                    final String msg = String.format(
+                            "Archive contains a file (%s) that would be extracted outside of the target directory.",
+                            entry.getName());
+                    throw new ArchiveExtractionException(msg);
+                }
+                final File file = f.toFile();
+                if (entry.isDirectory()) {
+                    if (!file.exists() && !file.mkdirs()) {
+                        final String msg = String.format("Unable to create directory '%s'.", file.getAbsolutePath());
+                        throw new AnalysisException(msg);
+                    }
+                } else if (engine.accept(file)) {
+                    if (!zip.canReadEntryData(entry)) {
+                        final String msg = String.format("Unsupported compression method %d for '%s' in '%s'.",
+                                entry.getMethod(), entry.getName(), archive.getName());
+                        throw new ArchiveExtractionException(msg);
+                    }
+                    try (InputStream input = zip.getInputStream(entry)) {
+                        extractAcceptedFile(input, file);
+                    }
+                }
+            }
+        } catch (IOException | AnalysisException ex) {
+            throw new ArchiveExtractionException(ex);
+        }
+    }
+
+    /**
      * Extracts files from an archive.
      *
      * @param input the archive to extract files from
@@ -653,7 +734,7 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
      * @param file the file to extract
      * @throws AnalysisException thrown if there is an error
      */
-    private static void extractAcceptedFile(ZipInputStream input, File file) throws AnalysisException {
+    private static void extractAcceptedFile(InputStream input, File file) throws AnalysisException {
         LOGGER.debug("Extracting '{}'", file.getPath());
         final File parent = file.getParentFile();
         if (!parent.isDirectory() && !parent.mkdirs()) {
