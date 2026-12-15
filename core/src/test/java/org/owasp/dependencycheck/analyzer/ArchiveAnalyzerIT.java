@@ -18,13 +18,25 @@
 package org.owasp.dependencycheck.analyzer;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.owasp.dependencycheck.BaseDBTestCase;
 import org.owasp.dependencycheck.BaseTest;
 import org.owasp.dependencycheck.Engine;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.utils.Settings;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.zip.Deflater;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -419,5 +431,83 @@ class ArchiveAnalyzerIT extends BaseDBTestCase {
         } finally {
             instance.close();
         }
+    }
+
+    /**
+     * Test of analyze method, of class ArchiveAnalyzer, with an archive whose
+     * entries use Deflate64, which java.util.zip cannot read (issue #8907).
+     */
+    @Test
+    void testAnalyzeDeflate64Archive(@TempDir Path tempDir) throws Exception {
+        Settings settings = getSettings();
+        settings.setBoolean(Settings.KEYS.AUTO_UPDATE, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_NEXUS_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_CENTRAL_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_OSSINDEX_ENABLED, false);
+
+        //java.util.zip reports a different error depending on whether the entry has a data descriptor
+        for (boolean dataDescriptor : new boolean[]{false, true}) {
+            ArchiveAnalyzer instance = new ArchiveAnalyzer();
+            instance.initialize(settings);
+            //trick the analyzer into thinking it is active.
+            instance.accept(new File("test.aar"));
+            try (Engine engine = new Engine(settings)) {
+                instance.prepare(null);
+                File file = tempDir.resolve("deflate64-" + dataDescriptor + ".aar").toFile();
+                Files.write(file.toPath(), deflate64Zip("classes.jar", innerJar(), dataDescriptor));
+                Dependency dependency = new Dependency(file);
+
+                instance.analyze(dependency, engine);
+                assertTrue(Arrays.stream(engine.getDependencies())
+                        .anyMatch(d -> d.getActualFilePath().endsWith("classes.jar")),
+                        "classes.jar was not extracted from the Deflate64 archive");
+            } finally {
+                instance.close();
+            }
+        }
+    }
+
+    private static byte[] innerJar() throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream out = new ZipOutputStream(bytes)) {
+            out.putNextEntry(new ZipEntry("META-INF/MANIFEST.MF"));
+            out.write("Manifest-Version: 1.0\n".getBytes(StandardCharsets.UTF_8));
+            out.closeEntry();
+        }
+        return bytes.toByteArray();
+    }
+
+    /**
+     * Builds a zip whose single entry is marked as Deflate64 (method 9). The
+     * entry is deflated without compression, and stored deflate blocks are
+     * also valid Deflate64 data.
+     */
+    private static byte[] deflate64Zip(String name, byte[] content, boolean dataDescriptor) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream out = new ZipOutputStream(bytes)) {
+            out.setLevel(Deflater.NO_COMPRESSION);
+            out.putNextEntry(new ZipEntry(name));
+            out.write(content);
+            out.closeEntry();
+        }
+        byte[] zip = bytes.toByteArray();
+        ByteBuffer b = ByteBuffer.wrap(zip).order(ByteOrder.LITTLE_ENDIAN);
+        int eocd = zip.length - 22;
+        while (b.getInt(eocd) != 0x06054b50) {
+            eocd--;
+        }
+        int cen = b.getInt(eocd + 16);
+        int loc = b.getInt(cen + 42);
+        b.putShort(cen + 10, (short) 9);
+        b.putShort(loc + 8, (short) 9);
+        if (!dataDescriptor) {
+            //move the crc and sizes into the local header and clear the data descriptor flag
+            b.putShort(cen + 8, (short) (b.getShort(cen + 8) & ~8));
+            b.putShort(loc + 6, (short) (b.getShort(loc + 6) & ~8));
+            b.putInt(loc + 14, b.getInt(cen + 16));
+            b.putInt(loc + 18, b.getInt(cen + 20));
+            b.putInt(loc + 22, b.getInt(cen + 24));
+        }
+        return zip;
     }
 }
