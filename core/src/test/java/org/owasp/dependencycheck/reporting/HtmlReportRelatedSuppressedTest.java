@@ -75,5 +75,21 @@ class HtmlReportRelatedSuppressedTest extends BaseTest {
                 "Expected related dependency display name in Suppressed Vulnerabilities section");
         assertTrue(html.contains("CVE-2016-1000027"),
                 "Expected suppressed vulnerability from related dependency in Suppressed Vulnerabilities section");
+
+        File jenkinsOut = tempDir.resolve("dependency-check-jenkins.html").toFile();
+        rg.write(jenkinsOut.getAbsolutePath(), ReportGenerator.Format.JENKINS);
+        String jenkins = Files.readString(jenkinsOut.toPath(), StandardCharsets.UTF_8);
+        assertTrue(jenkins.contains("<i>Vulnerabilities Suppressed</i>:&nbsp;1"),
+                "Expected suppressed vulnerability count from related dependency in Jenkins report");
+
+        File junitOut = tempDir.resolve("dependency-check-junit.xml").toFile();
+        rg.write(junitOut.getAbsolutePath(), ReportGenerator.Format.JUNIT);
+        String junit = Files.readString(junitOut.toPath(), StandardCharsets.UTF_8);
+        assertTrue(junit.contains("skipped=\"1\" tests=\"1\""),
+                "Expected suppressed vulnerability from related dependency in JUnit testsuite counts");
+        assertTrue(junit.contains("classname=\"CVE-2016-1000027\""),
+                "Expected suppressed vulnerability testcase from related dependency in JUnit report");
+        assertTrue(junit.contains("location: /app/lib/spring-web-5.3.20.jar"),
+                "Expected related dependency file path in JUnit suppressed testcase");
     }
 }
