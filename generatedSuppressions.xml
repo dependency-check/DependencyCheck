@@ -933,15 +933,19 @@
 </suppress>
 <suppress base="true">
     <notes><![CDATA[
-    hand-curated better suppression for FP per issues #6626, #7015, #7019, #7020, #7021, #7022, #7028, #7034, #8374, #8588
+    hand-curated better suppression for FP per issues #6626, #7015, #7019, #7020, #7021, #7022, #7028, #7034, #8374, #8588, #9005
     >= 4.x - .main: published and versioned together under here
     < 4.x  - .core: published and versioned together under .core and other adjacent groups, simplified here to just .core
                     since this is 2011-era code likely to catch everything for NVD-only CVEs predating PURL and not maintained at package level.
+    Also covers the pre-GlassFish 3 Sun Java System / Oracle Application Server products, never published to Central.
     ]]></notes>
     <packageUrl regex="true">^pkg:maven/(?!org\.glassfish\.(main|core)).*$</packageUrl>
     <cpe regex="true">cpe:/a:eclipse:glassfish(:.*)?$</cpe>
     <cpe regex="true">cpe:/a:oracle:glassfish(:.*)?$</cpe>
     <cpe regex="true">cpe:/a:oracle:glassfish_server(:.*)?$</cpe>
+    <cpe regex="true">cpe:/a:sun:java_system_application_server(:.*)?$</cpe>
+    <cpe regex="true">cpe:/a:oracle:java_system_application_server(:.*)?$</cpe>
+    <cpe regex="true">cpe:/a:oracle:application_server(:.*)?$</cpe>
 </suppress>
 <suppress base="true">
     <notes><![CDATA[
