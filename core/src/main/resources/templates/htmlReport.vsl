@@ -840,6 +840,9 @@ Getting Help: <a href="https://github.com/dependency-check/DependencyCheck/issue
                             #elseif ($severestVuln.cvssV2)
                                 #set($cveImpact=$severestVuln.cvssV2.cvssData.baseScore)
                             #end
+                            #if ($cveImpact == $null)
+                                #set($cveImpact=-1)
+                            #end
                             #set($cveSeverity=$enc.html($severestVuln.highestSeverityText))
                             #if($dependency.hasKnownExploitedVulnerability())
                                 #set($cveSeverity=$cveSeverity+"*")

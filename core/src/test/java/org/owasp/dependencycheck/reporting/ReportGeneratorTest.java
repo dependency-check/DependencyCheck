@@ -20,9 +20,13 @@ package org.owasp.dependencycheck.reporting;
 import org.apache.velocity.exception.MathException;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.owasp.dependencycheck.BaseTest;
+import org.owasp.dependencycheck.dependency.Dependency;
+import org.owasp.dependencycheck.dependency.Vulnerability;
 import org.owasp.dependencycheck.exception.ReportException;
+import org.owasp.dependencycheck.utils.CvssUtil;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,6 +36,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReportGeneratorTest extends BaseTest {
 
@@ -45,5 +50,32 @@ class ReportGeneratorTest extends BaseTest {
         final ReportException error = assertThrows(ReportException.class,
                 () -> generator.write(tempDir.resolve("report.txt").toString(), template.toString()));
         assertInstanceOf(MathException.class, error.getCause());
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {
+        "HTML, null, -10, UNKNOWN",
+        "JENKINS, null, -10, UNKNOWN",
+        "HTML, 0.0, 0.0, LOW",
+        "JENKINS, 0.0, 0.0, LOW",
+        "HTML, 5.0, 50.0, MEDIUM",
+        "JENKINS, 5.0, 50.0, MEDIUM"
+    })
+    void rendersSeveritySortValue(ReportGenerator.Format format, Double score, String expectedSortValue,
+                                  String severity, @TempDir Path tempDir) throws IOException, ReportException {
+        final Vulnerability vulnerability = new Vulnerability("GHSA-aaaa-bbbb-cccc");
+        vulnerability.setSource(Vulnerability.Source.BUNDLEAUDIT);
+        vulnerability.setCvssV2(CvssUtil.vectorToCvssV2("/AV:N/AC:L/Au:N/C:P/I:P/A:P", score));
+        final Dependency dependency = new Dependency();
+        dependency.setFileName("example.jar");
+        dependency.setFilePath("example.jar");
+        dependency.addVulnerability(vulnerability);
+
+        final ReportGenerator generator = new ReportGenerator("Test", new ArrayList<>(List.of(dependency)),
+                List.of(), null, getSettings(), null);
+        final Path report = tempDir.resolve("report.html");
+        generator.write(report.toString(), format);
+        final String cell = "<td data-sort-value=\"" + expectedSortValue + "\">" + severity + "</td>";
+        assertTrue(Files.readString(report).contains(cell), "Missing severity cell " + cell);
     }
 }
