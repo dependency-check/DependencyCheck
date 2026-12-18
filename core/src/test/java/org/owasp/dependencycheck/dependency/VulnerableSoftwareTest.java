@@ -127,4 +127,22 @@ class VulnerableSoftwareTest extends BaseTest {
         assertEquals("https://nvd.nist.gov/vuln/search?sortOrder=3&sortDirection=2&cpeFilterMode=applicability&resultType=records&cpeName=cpe:2.3:a:apache:*:1.2.3:*:*:*:*:*:*:*", URLDecoder.decode(encodedURL, UTF_8));
     }
 
+
+    @Test
+    void testCompareVersionRangeTrailingZero() throws CpeValidationException {
+        VulnerableSoftwareBuilder builder = new VulnerableSoftwareBuilder();
+        VulnerableSoftware strutsRange = builder.version(LogicalValue.ANY)
+                .versionStartIncluding("2.5.0").versionEndIncluding("2.5.33").build();
+        assertTrue(strutsRange.compareVersionRange("2.5.0"));
+        assertTrue(strutsRange.compareVersionRange("2.5"));
+    }
+
+    @Test
+    void testCompareVersionRangeEndExcludingTrailingZero() throws CpeValidationException {
+        VulnerableSoftwareBuilder builder = new VulnerableSoftwareBuilder();
+        VulnerableSoftware fixedAt200 = builder.version(LogicalValue.ANY)
+                .versionEndExcluding("2.0.0").build();
+        assertFalse(fixedAt200.compareVersionRange("2.0.0"));
+        assertFalse(fixedAt200.compareVersionRange("2.0"));
+    }
 }

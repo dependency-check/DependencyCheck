@@ -260,6 +260,24 @@ public class DependencyVersion implements Iterable<String>, Comparable<Dependenc
                 }
             }
         }
+        // Trailing-zero segments on multi-part versions should not force a mismatch
+        // against zero-padded equivalents (e.g., "2.5" vs "2.5.0"), while keeping
+        // single-segment "2" distinct from "2.0.0" per DependencyVersionTest.testEquals.
+        if (max >= 2 && left.size() != right.size()) {
+            final List<String> longer = left.size() > right.size() ? left : right;
+            final int sign = left.size() > right.size() ? 1 : -1;
+            boolean onlyTrailingZeros = true;
+            for (int i = max; i < longer.size(); i++) {
+                if (!"0".equals(longer.get(i))) {
+                    onlyTrailingZeros = false;
+                    break;
+                }
+            }
+            if (onlyTrailingZeros) {
+                return 0;
+            }
+            return sign;
+        }
         return Integer.compare(left.size(), right.size());
     }
 }
