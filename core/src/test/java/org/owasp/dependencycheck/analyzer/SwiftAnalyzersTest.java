@@ -167,6 +167,32 @@ class SwiftAnalyzersTest extends BaseTest {
     }
 
     @Test
+    void testCocoaPodsPodfilePrerelease(@org.junit.jupiter.api.io.TempDir java.nio.file.Path tempDir) throws Exception {
+        String podfileLock = "PODS:\n"
+                + "  - Alamofire (5.0.0-rc.3)\n"
+                + "  - React-Core (0.73.0-rc.0)\n"
+                + "  - SwiftyJSON (5.0.1)\n\n"
+                + "DEPENDENCIES:\n"
+                + "  - Alamofire (= 5.0.0-rc.3)\n"
+                + "  - \"React-Core (from `../node_modules/react-native`)\"\n"
+                + "  - SwiftyJSON (= 5.0.1)\n\n"
+                + "COCOAPODS: 1.15.2\n";
+        File lockFile = tempDir.resolve("Podfile.lock").toFile();
+        java.nio.file.Files.writeString(lockFile.toPath(), podfileLock);
+
+        final Engine engine = new Engine(getSettings());
+        podsAnalyzer.analyze(new Dependency(lockFile), engine);
+
+        assertThat(engine.getDependencies().length, equalTo(3));
+        assertThat(engine.getDependencies()[0].getName(), equalTo("Alamofire"));
+        assertThat(engine.getDependencies()[0].getVersion(), equalTo("5.0.0-rc.3"));
+        assertThat(engine.getDependencies()[1].getName(), equalTo("React-Core"));
+        assertThat(engine.getDependencies()[1].getVersion(), equalTo("0.73.0-rc.0"));
+        assertThat(engine.getDependencies()[2].getName(), equalTo("SwiftyJSON"));
+        assertThat(engine.getDependencies()[2].getVersion(), equalTo("5.0.1"));
+    }
+
+    @Test
     void testCocoaPodsPodspecAnalyzer() throws AnalysisException {
         final Dependency result = new Dependency(BaseTest.getResourceAsFile(this,
                 "swift/cocoapods/EasyPeasy.podspec"));
