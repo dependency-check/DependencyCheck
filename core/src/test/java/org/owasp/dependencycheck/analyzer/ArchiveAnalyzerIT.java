@@ -21,10 +21,12 @@ import org.junit.jupiter.api.Test;
 import org.owasp.dependencycheck.BaseDBTestCase;
 import org.owasp.dependencycheck.BaseTest;
 import org.owasp.dependencycheck.Engine;
+import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.utils.Settings;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -32,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -416,6 +419,63 @@ class ArchiveAnalyzerIT extends BaseDBTestCase {
 //            assertTrue(failed);
             int ending_size = engine.getDependencies().length;
             assertEquals(initial_size, ending_size);
+        } finally {
+            instance.close();
+        }
+    }
+
+    /**
+     * Test of analyze method, of class ArchiveAnalyzer, with an archive whose
+     * entries use Deflate64, which java.util.zip cannot read (issue #8907).
+     */
+    @Test
+    void testAnalyzeDeflate64Archive() throws Exception {
+        Settings settings = getSettings();
+        settings.setBoolean(Settings.KEYS.AUTO_UPDATE, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_NEXUS_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_CENTRAL_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_OSSINDEX_ENABLED, false);
+
+        ArchiveAnalyzer instance = new ArchiveAnalyzer();
+        instance.initialize(settings);
+        //trick the analyzer into thinking it is active.
+        instance.accept(new File("test.aar"));
+        try (Engine engine = new Engine(settings)) {
+            instance.prepare(null);
+            File file = BaseTest.getResourceAsFile(this, "archive/deflate64.aar");
+            Dependency dependency = new Dependency(file);
+
+            instance.analyze(dependency, engine);
+            assertTrue(Arrays.stream(engine.getDependencies())
+                    .anyMatch(d -> d.getActualFilePath().endsWith("classes.jar")),
+                    "classes.jar was not extracted from the Deflate64 archive");
+        } finally {
+            instance.close();
+        }
+    }
+
+    /**
+     * Test of analyze method, of class ArchiveAnalyzer, with a Deflate64
+     * archive whose entry does not match its CRC.
+     */
+    @Test
+    void testAnalyzeDeflate64ArchiveWithBadCrc() throws Exception {
+        Settings settings = getSettings();
+        settings.setBoolean(Settings.KEYS.AUTO_UPDATE, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_NEXUS_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_CENTRAL_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_OSSINDEX_ENABLED, false);
+
+        ArchiveAnalyzer instance = new ArchiveAnalyzer();
+        instance.initialize(settings);
+        //trick the analyzer into thinking it is active.
+        instance.accept(new File("test.aar"));
+        try (Engine engine = new Engine(settings)) {
+            instance.prepare(null);
+            File file = BaseTest.getResourceAsFile(this, "archive/deflate64-bad-crc.aar");
+            Dependency dependency = new Dependency(file);
+
+            assertThrows(AnalysisException.class, () -> instance.analyze(dependency, engine));
         } finally {
             instance.close();
         }

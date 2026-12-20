@@ -51,6 +51,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -59,7 +60,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.zip.CRC32;
+import java.util.zip.CheckedInputStream;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
 
 import static org.owasp.dependencycheck.analyzer.AbstractNpmAnalyzer.shouldProcess;
@@ -454,7 +458,7 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
                     ensureReadableJar(archiveExt, in);
                     //zin = new ZipArchiveInputStream(in);
                     zin = new ZipInputStream(in);
-                    extractArchive(zin, destination, engine);
+                    extractArchive(zin, archive, destination, engine);
                 } else if ("tar".equals(archiveExt)) {
                     in = new BufferedInputStream(fis);
                     tin = new TarArchiveInputStream(in);
@@ -573,7 +577,20 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
         }
     }
 
-    private void extractArchive(ZipInputStream input, File destination, Engine engine) throws ArchiveExtractionException {
+    /**
+     * Extracts files from a zip using java.util.zip. If java.util.zip cannot
+     * read the zip, for example because an entry uses Deflate64, the zip is
+     * extracted again with commons-compress.
+     *
+     * @param input the zip to extract files from
+     * @param archive the zip file, used if java.util.zip cannot read it
+     * @param destination the location to write the files too
+     * @param engine the dependency-check engine
+     * @throws ArchiveExtractionException thrown if there is an exception
+     * extracting files from the archive
+     */
+    private void extractArchive(ZipInputStream input, File archive, File destination, Engine engine)
+            throws ArchiveExtractionException {
         ZipEntry entry;
         try {
             //final String destPath = destination.getCanonicalPath();
@@ -598,10 +615,76 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
                     extractAcceptedFile(input, file);
                 }
             }
+        } catch (ZipException ex) {
+            //java.util.zip only reads stored and deflated entries (#8907)
+            extractArchiveWithZipFile(archive, destination, engine, ex);
         } catch (IOException | AnalysisException ex) {
             throw new ArchiveExtractionException(ex);
         } finally {
             FileUtils.close(input);
+        }
+    }
+
+    /**
+     * Extracts files from a zip with the commons-compress ZipFile, which reads
+     * more compression methods than java.util.zip, such as Deflate64. ZipFile
+     * reads the central directory, so it is not affected by COMPRESS-562.
+     *
+     * @param archive the zip to extract files from
+     * @param destination the location to write the files too
+     * @param engine the dependency-check engine
+     * @param cause the exception java.util.zip threw reading the zip
+     * @throws ArchiveExtractionException thrown with the original cause if
+     * commons-compress cannot extract the zip either
+     */
+    private void extractArchiveWithZipFile(File archive, File destination, Engine engine, ZipException cause)
+            throws ArchiveExtractionException {
+        LOGGER.debug("java.util.zip could not read '{}', extracting it with commons-compress", archive.getName());
+        try (ZipFile zip = ZipFile.builder().setFile(archive).get()) {
+            final Path d = destination.toPath();
+            for (ZipArchiveEntry entry : Collections.list(zip.getEntries())) {
+                final Path f = d.resolve(entry.getName()).normalize();
+                if (!f.startsWith(d)) {
+                    throw new ZipException(String.format(
+                            "Archive contains a file (%s) that would be extracted outside of the target directory.",
+                            entry.getName()));
+                }
+                if (!entry.isDirectory() && !zip.canReadEntryData(entry)) {
+                    throw new ZipException(String.format("Unsupported compression method %d for '%s'.",
+                            entry.getMethod(), entry.getName()));
+                }
+                final File file = f.toFile();
+                if (entry.isDirectory()) {
+                    if (!file.exists() && !file.mkdirs()) {
+                        throw new IOException(String.format("Unable to create directory '%s'.", file.getAbsolutePath()));
+                    }
+                } else if (engine.accept(file)) {
+                    extractVerifiedFile(zip, entry, file);
+                }
+            }
+        } catch (IOException | AnalysisException ex) {
+            cause.addSuppressed(ex);
+            throw new ArchiveExtractionException(cause);
+        }
+    }
+
+    /**
+     * Extracts an entry from a zip and checks its CRC and size, as
+     * java.util.zip does.
+     *
+     * @param zip the zip to read the entry from
+     * @param entry the entry to extract
+     * @param file the file to extract the entry to
+     * @throws IOException thrown if the entry's CRC or size is wrong
+     * @throws AnalysisException thrown if the entry cannot be extracted
+     */
+    private static void extractVerifiedFile(ZipFile zip, ZipArchiveEntry entry, File file)
+            throws IOException, AnalysisException {
+        try (CheckedInputStream input = new CheckedInputStream(zip.getInputStream(entry), new CRC32())) {
+            extractAcceptedFile(input, file);
+            if (input.getChecksum().getValue() != entry.getCrc() || file.length() != entry.getSize()) {
+                throw new ZipException(String.format("Invalid CRC or size for '%s'.", entry.getName()));
+            }
         }
     }
 
@@ -651,9 +734,10 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
      *
      * @param input the archives input stream
      * @param file the file to extract
+     * @throws ZipException thrown if the zip cannot be read
      * @throws AnalysisException thrown if there is an error
      */
-    private static void extractAcceptedFile(ZipInputStream input, File file) throws AnalysisException {
+    private static void extractAcceptedFile(InputStream input, File file) throws ZipException, AnalysisException {
         LOGGER.debug("Extracting '{}'", file.getPath());
         final File parent = file.getParentFile();
         if (!parent.isDirectory() && !parent.mkdirs()) {
@@ -662,6 +746,9 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
         }
         try (FileOutputStream fos = new FileOutputStream(file)) {
             IOUtils.copy(input, fos);
+        } catch (ZipException ex) {
+            //rethrown so that a zip java.util.zip cannot read can be extracted with commons-compress
+            throw ex;
         } catch (FileNotFoundException ex) {
             LOGGER.debug("", ex);
             final String msg = String.format("Unable to find file '%s'.", file.getName());
