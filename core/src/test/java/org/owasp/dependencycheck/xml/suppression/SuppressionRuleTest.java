@@ -338,6 +338,29 @@ class SuppressionRuleTest extends BaseTest {
         assertEquals(1, dependency.getSuppressedVulnerabilities().size());
     }
 
+    @ParameterizedTest
+    @CsvSource({
+        "CWE-79, true",
+        "CWE-79 Cross-site Scripting, true",
+        "CWE-798, false",
+        "CWE-798 Use of Hard-coded Credentials, false",
+        "CWE-7, false"
+    })
+    void testCweSuppressionMatchesCompleteId(String cwe, boolean suppressed) {
+        Dependency dependency = new Dependency();
+        Vulnerability vulnerability = new Vulnerability("CVE-2013-1337");
+        vulnerability.addCwe(cwe);
+        dependency.addVulnerability(vulnerability);
+        SuppressionRule rule = new SuppressionRule();
+        rule.addCwe("79");
+
+        rule.process(dependency);
+
+        assertEquals(!suppressed, dependency.getVulnerabilities().contains(vulnerability));
+        assertEquals(suppressed, dependency.getSuppressedVulnerabilities().contains(vulnerability));
+        assertEquals(suppressed, rule.getUnusedEntries().isEmpty());
+    }
+
     @Test
     void testGetUnusedEntries() {
         Dependency dependency = new Dependency();

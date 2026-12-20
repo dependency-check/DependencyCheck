@@ -701,7 +701,7 @@ public class SuppressionRule {
                 if (!remove && this.cwe != null && !v.getCwes().isEmpty()) {
                     for (int idx = 0; idx < this.cwe.size(); idx++) {
                         final String toMatch = String.format("CWE-%s", this.cwe.get(idx));
-                        if (v.getCwes().stream().anyMatch(toTest -> toMatch.regionMatches(0, toTest, 0, toMatch.length()))) {
+                        if (v.getCwes().stream().anyMatch(cwe -> matchesCweId(cwe, toMatch))) {
                             remove = true;
                             removeVulns.add(v);
                             matchedEntries.add(new RuleEntry(EntryKind.CWE, idx));
@@ -735,6 +735,11 @@ public class SuppressionRule {
             }
             removeVulns.forEach(dependency::removeVulnerability);
         }
+    }
+
+    private static boolean matchesCweId(String cwe, String id) {
+        // A CWE entry may include a description after the identifier.
+        return cwe.startsWith(id) && (cwe.length() == id.length() || Character.isWhitespace(cwe.charAt(id.length())));
     }
 
     boolean suppressedBasedOnScore(Vulnerability v) {
