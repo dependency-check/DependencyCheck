@@ -161,7 +161,7 @@ public class DependencyVersion implements Iterable<String>, Comparable<Dependenc
         }
         if (this.versionParts.size() > minVersionMatchLength) {
             for (int i = minVersionMatchLength; i < this.versionParts.size(); i++) {
-                if (!"0".equals(this.versionParts.get(i))) {
+                if (!isZeroSegment(this.versionParts.get(i))) {
                     return false;
                 }
             }
@@ -169,7 +169,7 @@ public class DependencyVersion implements Iterable<String>, Comparable<Dependenc
 
         if (other.versionParts.size() > minVersionMatchLength) {
             for (int i = minVersionMatchLength; i < other.versionParts.size(); i++) {
-                if (!"0".equals(other.versionParts.get(i))) {
+                if (!isZeroSegment(other.versionParts.get(i))) {
                     return false;
                 }
             }
@@ -231,6 +231,18 @@ public class DependencyVersion implements Iterable<String>, Comparable<Dependenc
         return ret;
     }
 
+    private static boolean isZeroSegment(final String segment) {
+        if (segment == null || segment.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < segment.length(); i++) {
+            if (segment.charAt(i) != '0') {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Override
     public int compareTo(@NonNull DependencyVersion version) {
         final List<String> left = this.getVersionParts();
@@ -268,7 +280,7 @@ public class DependencyVersion implements Iterable<String>, Comparable<Dependenc
             final int sign = left.size() > right.size() ? 1 : -1;
             boolean onlyTrailingZeros = true;
             for (int i = max; i < longer.size(); i++) {
-                if (!"0".equals(longer.get(i))) {
+                if (!isZeroSegment(longer.get(i))) {
                     onlyTrailingZeros = false;
                     break;
                 }
