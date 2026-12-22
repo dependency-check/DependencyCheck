@@ -18,13 +18,19 @@
 package org.owasp.dependencycheck.data.golang;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
+import org.owasp.dependencycheck.dependency.Dependency;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.util.List;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  *
@@ -790,5 +796,32 @@ class GoModJsonParserTest {
         InputStream inputStream = new ByteArrayInputStream(issue2891.getBytes(UTF_8));
         List<GoModDependency> result = GoModJsonParser.process(inputStream);
         assertEquals(96, result.size());
+    }
+
+    @Test
+    void testNestedErrorAtEndOfReplacement() throws Exception {
+        final String output = "{\n"
+                + "  \"Path\": \"golang.org/x/mod\",\n"
+                + "  \"Version\": \"v0.8.0\",\n"
+                + "  \"Replace\": {\n"
+                + "    \"Path\": \"golang.org/x/mod\",\n"
+                + "    \"Version\": \"v0.9.0\",\n"
+                + "    \"Error\": {\"Err\": \"module lookup disabled by GOPROXY=off\"}\n"
+                + "  },\n"
+                + "  \"Indirect\": true\n"
+                + "}\n"
+                + "{\"Path\":\"golang.org/x/sys\",\"Version\":\"v0.5.0\"}\n";
+        final List<GoModDependency> modules = GoModJsonParser.process(new ByteArrayInputStream(output.getBytes(UTF_8)));
+
+        assertEquals(2, modules.size());
+        final Dependency parent = new Dependency(new File("go.mod"), true);
+        assertEquals("golang.org/x/mod:0.8.0", modules.get(0).toDependency(parent).getDisplayFileName());
+        assertEquals("golang.org/x/sys:0.5.0", modules.get(1).toDependency(parent).getDisplayFileName());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "{}", "{\"Path\":\"example.org/one\",\"Dir\":123}", "{\"Path\":\"example.org/one\"}\n{\"Path\":"})
+    void testRejectsInvalidOutput(String output) {
+        assertThrows(AnalysisException.class, () -> GoModJsonParser.process(new ByteArrayInputStream(output.getBytes(UTF_8))));
     }
 }

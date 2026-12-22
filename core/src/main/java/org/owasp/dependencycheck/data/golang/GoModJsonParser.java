@@ -17,25 +17,19 @@
  */
 package org.owasp.dependencycheck.data.golang;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.annotation.concurrent.ThreadSafe;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
-
-import javax.annotation.concurrent.ThreadSafe;
-import jakarta.json.Json;
-import jakarta.json.JsonArray;
-import jakarta.json.JsonException;
-import jakarta.json.JsonObject;
-import jakarta.json.JsonReader;
-import jakarta.json.JsonReaderFactory;
-import jakarta.json.stream.JsonParsingException;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
-import org.owasp.dependencycheck.utils.JsonArrayFixingInputStream;
 
 /**
  * Parses json output from `go list -json -m all`.
@@ -49,6 +43,11 @@ public final class GoModJsonParser {
      * The LOGGER
      */
     private static final Logger LOGGER = LoggerFactory.getLogger(GoModJsonParser.class);
+
+    /**
+     * Reused to read successive module objects from the Go command.
+     */
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private GoModJsonParser() {
     }
@@ -65,31 +64,27 @@ public final class GoModJsonParser {
         LOGGER.debug("Beginning go.mod processing");
 
         final List<GoModDependency> goModDependencies = new ArrayList<>();
-        try (JsonArrayFixingInputStream jsonStream = new JsonArrayFixingInputStream(inputStream)) {
-            final JsonReaderFactory factory = Json.createReaderFactory(null);
-            try (JsonReader reader = factory.createReader(jsonStream, java.nio.charset.StandardCharsets.UTF_8)) {
-                final JsonArray modules = reader.readArray();
-                modules.getValuesAs(JsonObject.class).forEach((module) -> {
-                    final String path = module.getString("Path");
-                    String version = module.getString("Version", null);
-                    if (version != null && version.startsWith("v")) {
-                        version = version.substring(1);
-                    }
-                    String dir = null;
-                    if (module.getJsonString("Dir") != null) {
-                        dir = module.getString("Dir");
-                    }
-                    goModDependencies.add(new GoModDependency(path, version, dir));
-                });
+        // go list emits a sequence of JSON objects, one per module. Let the
+        // parser find their boundaries, including nested Replace and Error fields.
+        try (JsonParser parser = MAPPER.createParser(inputStream)) {
+            while (parser.nextToken() != null) {
+                final JsonNode module = parser.readValueAsTree();
+                final String path = module.path("Path").textValue();
+                final String dir = module.path("Dir").textValue();
+                if (path == null || (module.has("Dir") && dir == null)) {
+                    throw new AnalysisException("Expected a string Path and optional string Dir in `go list -json -m all` output");
+                }
+                String version = module.path("Version").textValue();
+                if (version != null && version.startsWith("v")) {
+                    version = version.substring(1);
+                }
+                goModDependencies.add(new GoModDependency(path, version, dir));
             }
-        } catch (JsonParsingException jsonpe) {
-            throw new AnalysisException("Error parsing output from `go list -json -m all`", jsonpe);
-        } catch (JsonException jsone) {
-            throw new AnalysisException("Error reading output from `go list -json -m all`", jsone);
-        } catch (IllegalStateException ise) {
-            throw new AnalysisException("Illegal state in go mod stream", ise);
-        } catch (ClassCastException cce) {
-            throw new AnalysisException("JSON not exactly matching output of `go list -json -m all`", cce);
+            if (goModDependencies.isEmpty()) {
+                throw new AnalysisException("No modules in output from `go list -json -m all`");
+            }
+        } catch (JsonProcessingException ex) {
+            throw new AnalysisException("Error parsing output from `go list -json -m all`", ex);
         } catch (IOException ex) {
             throw new AnalysisException("Error reading output of `go list -json -m all`", ex);
         }
