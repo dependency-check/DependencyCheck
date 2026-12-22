@@ -161,7 +161,7 @@ public class DependencyVersion implements Iterable<String>, Comparable<Dependenc
         }
         if (this.versionParts.size() > minVersionMatchLength) {
             for (int i = minVersionMatchLength; i < this.versionParts.size(); i++) {
-                if (!"0".equals(this.versionParts.get(i))) {
+                if (!isZeroSegment(this.versionParts.get(i))) {
                     return false;
                 }
             }
@@ -169,7 +169,7 @@ public class DependencyVersion implements Iterable<String>, Comparable<Dependenc
 
         if (other.versionParts.size() > minVersionMatchLength) {
             for (int i = minVersionMatchLength; i < other.versionParts.size(); i++) {
-                if (!"0".equals(other.versionParts.get(i))) {
+                if (!isZeroSegment(other.versionParts.get(i))) {
                     return false;
                 }
             }
@@ -231,6 +231,18 @@ public class DependencyVersion implements Iterable<String>, Comparable<Dependenc
         return ret;
     }
 
+    private static boolean isZeroSegment(final String segment) {
+        if (segment == null || segment.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < segment.length(); i++) {
+            if (segment.charAt(i) != '0') {
+                return false;
+            }
+        }
+        return true;
+    }
+
     @Override
     public int compareTo(@NonNull DependencyVersion version) {
         final List<String> left = this.getVersionParts();
@@ -259,6 +271,24 @@ public class DependencyVersion implements Iterable<String>, Comparable<Dependenc
                     return 1;
                 }
             }
+        }
+        // Trailing-zero segments on multi-part versions should not force a mismatch
+        // against zero-padded equivalents (e.g., "2.5" vs "2.5.0"), while keeping
+        // single-segment "2" distinct from "2.0.0" per DependencyVersionTest.testEquals.
+        if (max >= 2 && left.size() != right.size()) {
+            final List<String> longer = left.size() > right.size() ? left : right;
+            final int sign = left.size() > right.size() ? 1 : -1;
+            boolean onlyTrailingZeros = true;
+            for (int i = max; i < longer.size(); i++) {
+                if (!isZeroSegment(longer.get(i))) {
+                    onlyTrailingZeros = false;
+                    break;
+                }
+            }
+            if (onlyTrailingZeros) {
+                return 0;
+            }
+            return sign;
         }
         return Integer.compare(left.size(), right.size());
     }
