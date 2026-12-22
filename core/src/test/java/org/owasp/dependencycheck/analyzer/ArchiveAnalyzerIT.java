@@ -18,13 +18,20 @@
 package org.owasp.dependencycheck.analyzer;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.owasp.dependencycheck.BaseDBTestCase;
 import org.owasp.dependencycheck.BaseTest;
 import org.owasp.dependencycheck.Engine;
+import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.utils.Settings;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -32,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -416,6 +424,93 @@ class ArchiveAnalyzerIT extends BaseDBTestCase {
 //            assertTrue(failed);
             int ending_size = engine.getDependencies().length;
             assertEquals(initial_size, ending_size);
+        } finally {
+            instance.close();
+        }
+    }
+
+    /**
+     * Test of analyze method, of class ArchiveAnalyzer, with zips that
+     * java.util.zip cannot read: one whose local headers have an invalid
+     * compression method, like Microsoft.Identity.Client.aar (issue #8907), and
+     * one whose entries use Deflate64.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"archive/invalid-local-header.aar", "archive/deflate64.zip"})
+    void testAnalyzeZipJavaUtilZipCannotRead(String archive) throws Exception {
+        Settings settings = getSettings();
+        settings.setBoolean(Settings.KEYS.AUTO_UPDATE, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_NEXUS_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_CENTRAL_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_OSSINDEX_ENABLED, false);
+
+        ArchiveAnalyzer instance = new ArchiveAnalyzer();
+        instance.initialize(settings);
+        //trick the analyzer into thinking it is active.
+        instance.accept(new File("test.aar"));
+        try (Engine engine = new Engine(settings)) {
+            instance.prepare(null);
+            File file = BaseTest.getResourceAsFile(this, archive);
+            Dependency dependency = new Dependency(file);
+
+            instance.analyze(dependency, engine);
+            assertTrue(Arrays.stream(engine.getDependencies())
+                    .anyMatch(d -> d.getActualFilePath().endsWith("classes.jar")),
+                    "classes.jar was not extracted from " + archive);
+        } finally {
+            instance.close();
+        }
+    }
+
+    /**
+     * Test of analyze method, of class ArchiveAnalyzer, with a zip whose entry
+     * does not match its CRC.
+     */
+    @Test
+    void testAnalyzeZipWithBadCrc() throws Exception {
+        Settings settings = getSettings();
+        settings.setBoolean(Settings.KEYS.AUTO_UPDATE, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_NEXUS_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_CENTRAL_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_OSSINDEX_ENABLED, false);
+
+        ArchiveAnalyzer instance = new ArchiveAnalyzer();
+        instance.initialize(settings);
+        //trick the analyzer into thinking it is active.
+        instance.accept(new File("test.aar"));
+        try (Engine engine = new Engine(settings)) {
+            instance.prepare(null);
+            File file = BaseTest.getResourceAsFile(this, "archive/bad-crc.zip");
+            Dependency dependency = new Dependency(file);
+
+            assertThrows(AnalysisException.class, () -> instance.analyze(dependency, engine));
+        } finally {
+            instance.close();
+        }
+    }
+
+    /**
+     * Test of analyze method, of class ArchiveAnalyzer, with a file named like
+     * a jar that is not a zip, such as a macOS metadata file, which is skipped.
+     */
+    @Test
+    void testAnalyzeNotAZip(@TempDir Path dir) throws Exception {
+        Settings settings = getSettings();
+        settings.setBoolean(Settings.KEYS.AUTO_UPDATE, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_NEXUS_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_CENTRAL_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_OSSINDEX_ENABLED, false);
+
+        ArchiveAnalyzer instance = new ArchiveAnalyzer();
+        instance.initialize(settings);
+        //trick the analyzer into thinking it is active.
+        instance.accept(new File("test.jar"));
+        try (Engine engine = new Engine(settings)) {
+            instance.prepare(null);
+            File file = Files.writeString(dir.resolve("._not-a-zip.jar"), "Mac OS X metadata").toFile();
+            Dependency dependency = new Dependency(file);
+
+            assertDoesNotThrow(() -> instance.analyze(dependency, engine));
         } finally {
             instance.close();
         }

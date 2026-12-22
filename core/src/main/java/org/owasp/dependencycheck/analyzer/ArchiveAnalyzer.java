@@ -22,6 +22,7 @@ import org.apache.commons.compress.archivers.ArchiveInputStream;
 import org.apache.commons.compress.archivers.cpio.CpioArchiveInputStream;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
+import org.apache.commons.compress.archivers.zip.ZipArchiveInputStream;
 import org.apache.commons.compress.archivers.zip.ZipFile;
 import org.apache.commons.compress.compressors.CompressorInputStream;
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream;
@@ -51,6 +52,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
@@ -59,8 +61,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.zip.CRC32;
+import java.util.zip.CheckedInputStream;
+import java.util.zip.ZipException;
 
 import static org.owasp.dependencycheck.analyzer.AbstractNpmAnalyzer.shouldProcess;
 
@@ -441,8 +444,6 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
                 throw new AnalysisException(msg);
             }
             BufferedInputStream in = null;
-            //ZipArchiveInputStream zin = null;
-            ZipInputStream zin = null;
             TarArchiveInputStream tin = null;
             GzipCompressorInputStream gin = null;
             BZip2CompressorInputStream bzin = null;
@@ -450,11 +451,7 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
             CpioArchiveInputStream cain = null;
             try {
                 if (KNOWN_ZIP_EXT.contains(archiveExt) || ADDITIONAL_ZIP_EXT.contains(archiveExt)) {
-                    in = new BufferedInputStream(fis);
-                    ensureReadableJar(archiveExt, in);
-                    //zin = new ZipArchiveInputStream(in);
-                    zin = new ZipInputStream(in);
-                    extractArchive(zin, destination, engine);
+                    extractZip(archive, destination, engine);
                 } else if ("tar".equals(archiveExt)) {
                     in = new BufferedInputStream(fis);
                     tin = new TarArchiveInputStream(in);
@@ -510,7 +507,6 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
                 //having issue with file handles being left open
                 FileUtils.close(fis);
                 FileUtils.close(in);
-                FileUtils.close(zin);
                 FileUtils.close(tin);
                 FileUtils.close(gin);
                 FileUtils.close(bzin);
@@ -519,89 +515,64 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
     }
 
     /**
-     * Checks if the file being scanned is a JAR or WAR that begins with
-     * '#!/bin' which indicates it is a fully executable jar. If a fully
-     * executable JAR is identified the input stream will be advanced to the
-     * start of the actual JAR file ( skipping the script).
+     * Extracts files from a zip with the commons-compress ZipFile. ZipFile
+     * reads the central directory, as the JVM and Android tools do, so it reads
+     * zips whose local headers are wrong (#8907), entries compressed with
+     * Deflate64, and executable jars that begin with a launch script. Unlike
+     * ZipArchiveInputStream it is not affected by COMPRESS-562. Files that are
+     * not zips, such as macOS metadata files named like jars, are skipped.
      *
-     * @param archiveExt the file extension
-     * @param in the input stream
-     * @throws IOException thrown if there is an error reading the stream
-     * @see <a href="http://docs.spring.io/spring-boot/docs/1.3.0.BUILD-SNAPSHOT/reference/htmlsingle/#deployment-install">Installing
-     * Spring Boot Applications</a>
+     * @param archive the zip to extract files from
+     * @param destination the location to write the files too
+     * @param engine the dependency-check engine
+     * @throws ArchiveExtractionException thrown if there is an exception
+     * extracting files from the archive
      */
-    private void ensureReadableJar(final String archiveExt, BufferedInputStream in) throws IOException {
-        if (("war".equals(archiveExt) || "jar".equals(archiveExt)) && in.markSupported()) {
-            in.mark(7);
-            final byte[] b = new byte[7];
-            final int read = in.read(b);
-            if (read == 7
-                    && b[0] == '#'
-                    && b[1] == '!'
-                    && b[2] == '/'
-                    && b[3] == 'b'
-                    && b[4] == 'i'
-                    && b[5] == 'n'
-                    && b[6] == '/') {
-                boolean stillLooking = true;
-                int chr;
-                int nxtChr;
-                //CSOFF: InnerAssignment
-                //CSOFF: NestedIfDepth
-                while (stillLooking && (chr = in.read()) != -1) {
-                    if (chr == '\n' || chr == '\r') {
-                        in.mark(4);
-                        if ((chr = in.read()) != -1) {
-                            if (chr == 'P' && (chr = in.read()) != -1) {
-                                if (chr == 'K' && (chr = in.read()) != -1) {
-                                    if ((chr == 3 || chr == 5 || chr == 7) && (nxtChr = in.read()) != -1) {
-                                        if (nxtChr == chr + 1) {
-                                            stillLooking = false;
-                                            in.reset();
-                                        }
-                                    }
-                                }
-                            }
+    private void extractZip(File archive, File destination, Engine engine) throws ArchiveExtractionException {
+        final ZipFile zip;
+        try {
+            zip = ZipFile.builder().setFile(archive).get();
+        } catch (IOException ex) {
+            if (!startsWithZipSignature(archive)) {
+                LOGGER.debug("Skipping '{}' as it is not a zip file", archive.getPath(), ex);
+                return;
+            }
+            throw new ArchiveExtractionException(ex);
+        }
+        try (zip) {
+            for (ZipArchiveEntry entry : Collections.list(zip.getEntries())) {
+                if (!entry.isDirectory() && !zip.canReadEntryData(entry)) {
+                    throw new ZipException(String.format("Unsupported compression method %d for '%s'.",
+                            entry.getMethod(), entry.getName()));
+                }
+                final File file = acceptedFile(destination, entry.getName(), entry.isDirectory(), engine);
+                if (file != null) {
+                    //ZipFile does not check the CRC and size as java.util.zip does
+                    try (CheckedInputStream in = new CheckedInputStream(zip.getInputStream(entry), new CRC32())) {
+                        extractAcceptedFile(in, file);
+                        if (in.getChecksum().getValue() != entry.getCrc() || file.length() != entry.getSize()) {
+                            throw new ZipException(String.format("Invalid CRC or size for '%s'.", entry.getName()));
                         }
                     }
-                }
-                //CSON: InnerAssignment
-                //CSON: NestedIfDepth
-            } else {
-                in.reset();
-            }
-        }
-    }
-
-    private void extractArchive(ZipInputStream input, File destination, Engine engine) throws ArchiveExtractionException {
-        ZipEntry entry;
-        try {
-            //final String destPath = destination.getCanonicalPath();
-            final Path d = destination.toPath();
-            while ((entry = input.getNextEntry()) != null) {
-                //final File file = new File(destination, entry.getName());
-                final Path f = d.resolve(entry.getName()).normalize();
-                if (!f.startsWith(d)) {
-                    LOGGER.debug("ZipSlip detected\n-Destination: " + d + "\n-Path: " + f);
-                    final String msg = String.format(
-                            "Archive contains a file (%s) that would be extracted outside of the target directory.",
-                            entry.getName());
-                    throw new ArchiveExtractionException(msg);
-                }
-                final File file = f.toFile();
-                if (entry.isDirectory()) {
-                    if (!file.exists() && !file.mkdirs()) {
-                        final String msg = String.format("Unable to create directory '%s'.", file.getAbsolutePath());
-                        throw new AnalysisException(msg);
-                    }
-                } else if (engine.accept(file)) {
-                    extractAcceptedFile(input, file);
                 }
             }
         } catch (IOException | AnalysisException ex) {
             throw new ArchiveExtractionException(ex);
-        } finally {
-            FileUtils.close(input);
+        }
+    }
+
+    /**
+     * Checks whether a file begins with a zip signature.
+     *
+     * @param file the file to check
+     * @return true if the file begins with a zip signature
+     */
+    private static boolean startsWithZipSignature(File file) {
+        try (FileInputStream in = new FileInputStream(file)) {
+            final byte[] signature = new byte[4];
+            return ZipArchiveInputStream.matches(signature, in.read(signature));
+        } catch (IOException ex) {
+            return false;
         }
     }
 
@@ -615,27 +586,11 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
      * extracting files from the archive
      */
     private void extractArchive(ArchiveInputStream input, File destination, Engine engine) throws ArchiveExtractionException {
-        ArchiveEntry entry;
         try {
-            //final String destPath = destination.getCanonicalPath();
-            final Path d = destination.toPath();
+            ArchiveEntry entry;
             while ((entry = input.getNextEntry()) != null) {
-                //final File file = new File(destination, entry.getName());
-                final Path f = d.resolve(entry.getName()).normalize();
-                if (!f.startsWith(d)) {
-                    LOGGER.debug("ZipSlip detected\n-Destination: " + d + "\n-Path: " + f);
-                    final String msg = String.format(
-                            "Archive contains a file (%s) that would be extracted outside of the target directory.",
-                            entry.getName());
-                    throw new ArchiveExtractionException(msg);
-                }
-                final File file = f.toFile();
-                if (entry.isDirectory()) {
-                    if (!file.exists() && !file.mkdirs()) {
-                        final String msg = String.format("Unable to create directory '%s'.", file.getAbsolutePath());
-                        throw new AnalysisException(msg);
-                    }
-                } else if (engine.accept(file)) {
+                final File file = acceptedFile(destination, entry.getName(), entry.isDirectory(), engine);
+                if (file != null) {
                     extractAcceptedFile(input, file);
                 }
             }
@@ -647,30 +602,38 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
     }
 
     /**
-     * Extracts a file from an archive.
+     * Resolves an archive entry to the file it is extracted to. Directories
+     * are created rather than returned.
      *
-     * @param input the archives input stream
-     * @param file the file to extract
-     * @throws AnalysisException thrown if there is an error
+     * @param destination the location files are extracted to
+     * @param name the name of the entry
+     * @param directory whether the entry is a directory
+     * @param engine the dependency-check engine
+     * @return the file to extract the entry to, or null if the entry is a
+     * directory or the engine does not accept the file
+     * @throws ArchiveExtractionException thrown if the entry would be extracted
+     * outside of the destination (ZipSlip)
+     * @throws AnalysisException thrown if a directory cannot be created
      */
-    private static void extractAcceptedFile(ZipInputStream input, File file) throws AnalysisException {
-        LOGGER.debug("Extracting '{}'", file.getPath());
-        final File parent = file.getParentFile();
-        if (!parent.isDirectory() && !parent.mkdirs()) {
-            final String msg = String.format("Unable to build directory '%s'.", parent.getAbsolutePath());
-            throw new AnalysisException(msg);
+    private static File acceptedFile(File destination, String name, boolean directory, Engine engine)
+            throws ArchiveExtractionException, AnalysisException {
+        final Path d = destination.toPath();
+        final Path f = d.resolve(name).normalize();
+        if (!f.startsWith(d)) {
+            LOGGER.debug("ZipSlip detected\n-Destination: " + d + "\n-Path: " + f);
+            final String msg = String.format(
+                    "Archive contains a file (%s) that would be extracted outside of the target directory.", name);
+            throw new ArchiveExtractionException(msg);
         }
-        try (FileOutputStream fos = new FileOutputStream(file)) {
-            IOUtils.copy(input, fos);
-        } catch (FileNotFoundException ex) {
-            LOGGER.debug("", ex);
-            final String msg = String.format("Unable to find file '%s'.", file.getName());
-            throw new AnalysisException(msg, ex);
-        } catch (IOException ex) {
-            LOGGER.debug("", ex);
-            final String msg = String.format("IO Exception while parsing file '%s'.", file.getName());
-            throw new AnalysisException(msg, ex);
+        final File file = f.toFile();
+        if (directory) {
+            if (!file.exists() && !file.mkdirs()) {
+                final String msg = String.format("Unable to create directory '%s'.", file.getAbsolutePath());
+                throw new AnalysisException(msg);
+            }
+            return null;
         }
+        return engine.accept(file) ? file : null;
     }
 
     /**
@@ -680,7 +643,7 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
      * @param file the file to extract
      * @throws AnalysisException thrown if there is an error
      */
-    private static void extractAcceptedFile(ArchiveInputStream input, File file) throws AnalysisException {
+    private static void extractAcceptedFile(InputStream input, File file) throws AnalysisException {
         LOGGER.debug("Extracting '{}'", file.getPath());
         final File parent = file.getParentFile();
         if (!parent.isDirectory() && !parent.mkdirs()) {
