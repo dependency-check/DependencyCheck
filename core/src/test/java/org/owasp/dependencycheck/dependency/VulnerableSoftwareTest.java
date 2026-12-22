@@ -18,6 +18,8 @@
 package org.owasp.dependencycheck.dependency;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.owasp.dependencycheck.BaseTest;
 import us.springett.parsers.cpe.exceptions.CpeValidationException;
 import us.springett.parsers.cpe.values.LogicalValue;
@@ -36,6 +38,49 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * @author Jeremy Long
  */
 class VulnerableSoftwareTest extends BaseTest {
+
+    /**
+     * Version, update and end (including) of an NVD entry.
+     */
+    @ParameterizedTest
+    @CsvSource({
+            "11.0.0, milestone16, , true",
+            "4.0.0, m1, , true",
+            "1.3.0, alpha10, , true",
+            "2.0.0, beta, , true",
+            "3.0.0, beta_1, , true",
+            "1.4.0, rc, , true",
+            "1.4.0, RC1, , true",
+            "1.0.0, rc.1.1, , true",
+            "3.5.2, cr1, , true",
+            "3.0.0, candidate_release1, , true",
+            "2.10.0, prerelease1, , true",
+            "2.0.5, pre2, , true",
+            "2.0.0, preview2, , true",
+            "1.5.0, dev3, , true",
+            // a range can contain final versions
+            "*, beta3, 3.11, false",
+            "*, rc1, , false",
+            // not a pre-release, or not clear
+            "11.0.0, *, , false",
+            "11.0.0, -, , false",
+            "1.5.0, final, , false",
+            "2.0.0, ga, , false",
+            "2.12.0, sp1, , false",
+            "1.8.0, update_202, , false",
+            "1.8.0, u202, , false",
+            "9.6, p1, , false",
+            "4.2.8, p1-rc1, , false",
+            "10.0, patch1, , false",
+            "9.4.0, 20180619, , false",
+            "3.4, b676, , false",
+            "2.05, a, , false"
+    })
+    void testIsExactPreRelease(String version, String update, String endIncluding, boolean expected) throws Exception {
+        final VulnerableSoftware entry = new VulnerableSoftwareBuilder().part(Part.APPLICATION).vendor("vendor").product("product")
+                .version(version).update(update).versionEndIncluding(endIncluding).vulnerable(true).build();
+        assertEquals(expected, entry.isExactPreRelease());
+    }
 
     /**
      * Test of equals method, of class VulnerableSoftware.
