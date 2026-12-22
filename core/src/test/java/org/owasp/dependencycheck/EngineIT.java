@@ -110,7 +110,7 @@ class EngineIT extends BaseDBTestCase {
             } catch (ExceptionCollection ex) {
                 List<String> allowedMessages = List.of(
                         "../tmp/evil.txt",
-                        "invalid LOC header (bad entry name)",
+                        "Invalid CRC or size for 'classes.jar'",
                         "malformed input off : 5, length : 1",
                         "Python `pyproject.toml` found and there is not a `poetry.lock` or `requirements.txt`",
                         "Cannot run program \"govulncheck\""
