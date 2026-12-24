@@ -21,6 +21,7 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.owasp.dependencycheck.BaseDBTestCase;
 import org.owasp.dependencycheck.BaseTest;
 import org.owasp.dependencycheck.Engine;
@@ -28,6 +29,11 @@ import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.dependency.Dependency;
 
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.hamcrest.CoreMatchers.equalTo;
 import static org.hamcrest.MatcherAssert.assertThat;
@@ -101,7 +107,7 @@ class PipfileAnalyzerTest extends BaseDBTestCase {
             engine.addDependency(result);
             analyzer.analyze(result, engine);
             assertFalse(ArrayUtils.contains(engine.getDependencies(), result));
-            assertEquals(40, engine.getDependencies().length);
+            assertEquals(41, engine.getDependencies().length);
             boolean foundUrllib3 = false;
             boolean foundCryptography = false;
             for (Dependency d : engine.getDependencies()) {
@@ -120,6 +126,23 @@ class PipfileAnalyzerTest extends BaseDBTestCase {
             }
             assertTrue(foundUrllib3, "Expeced to find urllib3");
             assertTrue(foundCryptography, "Expeced to find cryptography");
+        }
+    }
+
+    @Test
+    void testAnalyzeTomlPackageDeclarations(@TempDir Path tempDir) throws Exception {
+        final Path pipfile = tempDir.resolve("Pipfile");
+        Files.writeString(pipfile, "[packages]\nrequests = {version = \"==2.25.0\", extras = [\"socks\"]}\n"
+                + "[dev-packages]\nflask = '==2.0.1'\n"
+                + "[docs]\n\"zope.interface\" = '==6.0'\n"
+                + "[scripts]\ntask = \"==1.0\"\n");
+        try (Engine engine = new Engine(getSettings())) {
+            analyzer.analyze(new Dependency(pipfile.toFile()), engine);
+            final Set<String> purls = Arrays.stream(engine.getDependencies())
+                    .flatMap(d -> d.getSoftwareIdentifiers().stream())
+                    .map(id -> id.getValue())
+                    .collect(Collectors.toSet());
+            assertEquals(Set.of("pkg:pypi/requests@2.25.0", "pkg:pypi/flask@2.0.1", "pkg:pypi/zope.interface@6.0"), purls);
         }
     }
 }
