@@ -17,6 +17,8 @@
  */
 package org.owasp.dependencycheck.analyzer;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.dataformat.toml.TomlMapper;
 import com.github.packageurl.MalformedPackageURLException;
 import com.github.packageurl.PackageURL;
 import com.github.packageurl.PackageURLBuilder;
@@ -38,8 +40,8 @@ import javax.annotation.concurrent.ThreadSafe;
 import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -81,9 +83,17 @@ public class PipfileAnalyzer extends AbstractFileTypeAnalyzer {
     private static final AnalysisPhase ANALYSIS_PHASE = AnalysisPhase.INFORMATION_COLLECTION;
 
     /**
-     * o * Matches AC_INIT variables in the output configure script.
+     * Version constraints supported by this analyzer.
      */
-    private static final Pattern PACKAGE_VERSION = Pattern.compile("^([^#].*?) = \"(?:[=~>]=([\\.\\*0-9]+?))?\"$", Pattern.MULTILINE);
+    private static final Pattern PACKAGE_VERSION = Pattern.compile("(?:[=~>]=([.*0-9]+))?");
+    /**
+     * Pipenv treats other top-level tables as package categories.
+     */
+    private static final Set<String> NON_PACKAGE_SECTIONS = Set.of("build-system", "pipenv", "requires", "scripts", "source");
+    /**
+     * Parser for Pipfile manifests.
+     */
+    private static final TomlMapper TOML = new TomlMapper();
 
     /**
      * The file filter used to determine which files this analyzer supports.
@@ -147,15 +157,29 @@ public class PipfileAnalyzer extends AbstractFileTypeAnalyzer {
             return;
         }
 
-        final File actualFile = dependency.getActualFile();
-
-        final String contents = getFileContents(actualFile);
-        if (!contents.isEmpty()) {
-            final Matcher matcher = PACKAGE_VERSION.matcher(contents);
-            while (matcher.find()) {
-                final String identifiedPackage = matcher.group(1);
-                final String identifiedVersion = matcher.group(2);
-                LOGGER.debug(String.format("package, version: %s %s", identifiedPackage, identifiedVersion));
+        final JsonNode pipfile;
+        try {
+            pipfile = TOML.readTree(dependencyFile);
+        } catch (IOException e) {
+            throw new AnalysisException("Unable to read Pipfile " + dependencyFile, e);
+        }
+        for (Map.Entry<String, JsonNode> section : pipfile.properties()) {
+            if (NON_PACKAGE_SECTIONS.contains(section.getKey())) {
+                continue;
+            }
+            for (Map.Entry<String, JsonNode> entry : section.getValue().properties()) {
+                final JsonNode declaration = entry.getValue();
+                final JsonNode version = declaration.isObject() ? declaration.path("version") : declaration;
+                if (!version.isTextual()) {
+                    continue;
+                }
+                final Matcher matcher = PACKAGE_VERSION.matcher(version.textValue());
+                if (!matcher.matches()) {
+                    continue;
+                }
+                final String identifiedPackage = entry.getKey();
+                final String identifiedVersion = matcher.group(1);
+                LOGGER.debug("package, version: {} {}", identifiedPackage, identifiedVersion);
                 final Dependency d = new Dependency(dependency.getActualFile(), true);
                 d.setName(identifiedPackage);
                 d.setVersion(identifiedVersion);
@@ -182,21 +206,6 @@ public class PipfileAnalyzer extends AbstractFileTypeAnalyzer {
                 d.addEvidence(EvidenceType.VERSION, PIPFILE, "version", identifiedVersion, Confidence.HIGHEST);
                 engine.addDependency(d);
             }
-        }
-    }
-
-    /**
-     * Retrieves the contents of a given file.
-     *
-     * @param actualFile the file to read
-     * @return the contents of the file
-     * @throws AnalysisException thrown if there is an IO Exception
-     */
-    private String getFileContents(final File actualFile) throws AnalysisException {
-        try {
-            return new String(Files.readAllBytes(actualFile.toPath()), StandardCharsets.UTF_8).trim();
-        } catch (IOException e) {
-            throw new AnalysisException("Problem occurred while reading dependency file.", e);
         }
     }
 
