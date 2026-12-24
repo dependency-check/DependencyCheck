@@ -18,6 +18,7 @@
 package org.owasp.dependencycheck.dependency;
 
 import java.io.Serializable;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -265,8 +266,8 @@ public class VulnerableSoftware extends Cpe implements Serializable {
         boolean results = false;
         //10 11 14 17
         if (containsSpecialCharacter(left)) {
-            final Pattern p = Convert.wellFormedToPattern(left.toLowerCase());
-            final Matcher m = p.matcher(right.toLowerCase());
+            final Pattern p = Convert.wellFormedToPattern(left.toLowerCase(Locale.ROOT));
+            final Matcher m = p.matcher(right.toLowerCase(Locale.ROOT));
             results = m.matches();
         }
         if (!results && rightValue.matches("^[abu]\\d.*") && leftValue.matches("^(update|alpha|beta).*")) {

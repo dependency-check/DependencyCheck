@@ -57,6 +57,7 @@ import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
@@ -430,7 +431,7 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
             if (archiveExt == null) {
                 return;
             }
-            archiveExt = archiveExt.toLowerCase();
+            archiveExt = archiveExt.toLowerCase(Locale.ROOT);
 
             final FileInputStream fis;
             try {
@@ -735,7 +736,7 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
                 while (entries.hasMoreElements()) {
                     final ZipArchiveEntry entry = entries.nextElement();
                     if (!entry.isDirectory()) {
-                        final String name = entry.getName().toLowerCase();
+                        final String name = entry.getName().toLowerCase(Locale.ROOT);
                         if (name.endsWith(".class")) {
                             isJar = true;
                             break;

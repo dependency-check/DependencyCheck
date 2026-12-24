@@ -68,6 +68,7 @@ import java.nio.file.Files;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
 
 /**
@@ -280,7 +281,7 @@ public class ReportGenerator {
     public void write(String outputLocation, String format) throws ReportException {
         Format reportFormat = null;
         try {
-            reportFormat = Format.valueOf(format.toUpperCase());
+            reportFormat = Format.valueOf(format.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ex) {
             LOGGER.trace("ignore this exception", ex);
         }
@@ -319,7 +320,7 @@ public class ReportGenerator {
             }
         } else {
             final File out = getReportFile(outputLocation, format);
-            final String templateName = format.toString().toLowerCase() + "Report";
+            final String templateName = format.toString().toLowerCase(Locale.ROOT) + "Report";
             LOGGER.info("Writing {} report to: {}", format, out.getAbsolutePath());
             if (format == Format.HTML) {
                 addWebJarAssets();
@@ -351,7 +352,7 @@ public class ReportGenerator {
         if (outFile.getParentFile() == null) {
             outFile = new File(".", outputLocation);
         }
-        final String pathToCheck = outputLocation.toLowerCase();
+        final String pathToCheck = outputLocation.toLowerCase(Locale.ROOT);
         if (format == Format.XML && !pathToCheck.endsWith(".xml")) {
             return new File(outFile, "dependency-check-report.xml");
         }

@@ -180,8 +180,8 @@ public final class DatabaseManager {
             LOGGER.debug("Database User: {}", userName);
 
             try {
-                if (connectionString.toLowerCase().contains("integrated security=true")
-                        || connectionString.toLowerCase().contains("trusted_connection=true")) {
+                if (connectionString.toLowerCase(Locale.ROOT).contains("integrated security=true")
+                        || connectionString.toLowerCase(Locale.ROOT).contains("trusted_connection=true")) {
                     conn = DriverManager.getConnection(connectionString);
                 } else {
                     conn = DriverManager.getConnection(connectionString, userName, password);
@@ -241,7 +241,7 @@ public final class DatabaseManager {
      */
     private String determineDatabaseProductName(Connection conn) {
         try {
-            final String databaseProductName = conn.getMetaData().getDatabaseProductName().toLowerCase();
+            final String databaseProductName = conn.getMetaData().getDatabaseProductName().toLowerCase(Locale.ROOT);
             LOGGER.debug("Database product: {}", databaseProductName);
             return databaseProductName;
         } catch (SQLException se) {

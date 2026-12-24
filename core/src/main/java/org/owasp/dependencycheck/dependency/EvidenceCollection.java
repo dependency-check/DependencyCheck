@@ -19,6 +19,7 @@ package org.owasp.dependencycheck.dependency;
 
 import java.io.Serializable;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import javax.annotation.concurrent.ThreadSafe;
@@ -218,7 +219,7 @@ class EvidenceCollection implements Serializable {
      * @param str to add to the weighting collection.
      */
     public synchronized void addVendorWeighting(String str) {
-        vendorWeightings.add(str.toLowerCase());
+        vendorWeightings.add(str.toLowerCase(Locale.ROOT));
     }
 
     /**
@@ -237,7 +238,7 @@ class EvidenceCollection implements Serializable {
      * @param str to add to the weighting collection.
      */
     public synchronized void addProductWeighting(String str) {
-        productWeightings.add(str.toLowerCase());
+        productWeightings.add(str.toLowerCase(Locale.ROOT));
     }
 
     /**

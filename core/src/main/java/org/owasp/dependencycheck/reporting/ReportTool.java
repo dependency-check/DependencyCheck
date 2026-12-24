@@ -20,6 +20,7 @@ package org.owasp.dependencycheck.reporting;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.dependency.Vulnerability;
@@ -113,12 +114,12 @@ public class ReportTool {
             if ("0.0".equals(vuln.getUnscoredSeverity())) {
                 return "unknown";
             } else {
-                return normalizeSeverity(vuln.getUnscoredSeverity().toLowerCase());
+                return normalizeSeverity(vuln.getUnscoredSeverity().toLowerCase(Locale.ROOT));
             }
         } else if (vuln.getCvssV4() != null && vuln.getCvssV4().getCvssData().getBaseSeverity() != null) {
-            return normalizeSeverity(vuln.getCvssV4().getCvssData().getBaseSeverity().value().toLowerCase());
+            return normalizeSeverity(vuln.getCvssV4().getCvssData().getBaseSeverity().value().toLowerCase(Locale.ROOT));
         } else if (vuln.getCvssV3() != null && vuln.getCvssV3().getCvssData().getBaseSeverity() != null) {
-            return normalizeSeverity(vuln.getCvssV3().getCvssData().getBaseSeverity().value().toLowerCase());
+            return normalizeSeverity(vuln.getCvssV3().getCvssData().getBaseSeverity().value().toLowerCase(Locale.ROOT));
         } else if (vuln.getCvssV2() != null && vuln.getCvssV2().getCvssData().getBaseSeverity() != null) {
             return normalizeSeverity(vuln.getCvssV2().getCvssData().getBaseSeverity());
         }
@@ -140,7 +141,7 @@ public class ReportTool {
      * @return the standardized severity name (critical, high, medium, low, unknown)
      */
     public String normalizeSeverity(String sev) {
-        switch (sev.toLowerCase()) {
+        switch (sev.toLowerCase(Locale.ROOT)) {
             case "critical":
                 return "critical";
             case "high":

@@ -26,6 +26,7 @@ import io.github.jeremylong.openvulnerability.client.nvd.CvssV3;
 import io.github.jeremylong.openvulnerability.client.nvd.CvssV3Data;
 import io.github.jeremylong.openvulnerability.client.nvd.CvssV4;
 import io.github.jeremylong.openvulnerability.client.nvd.CvssV4Data;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -48,6 +49,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -70,6 +72,20 @@ class ReportGeneratorScoreOnlyCvssTest extends BaseTest {
 
     @TempDir
     Path tempDir;
+
+    /**
+     * In Turkish, "SARIF" and "HIGH" change their "I" to another letter unless a locale is given.
+     */
+    @Test
+    void testRendersInEveryFormatWithTurkishDefaultLocale() throws Exception {
+        final Locale defaultLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            testScoreOnlyCvssRendersInEveryFormat("v4");
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"v2", "v3", "v4", "all"})

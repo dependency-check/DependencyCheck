@@ -20,6 +20,8 @@ package org.owasp.dependencycheck.utils;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 
+import java.util.Locale;
+
 import static org.hamcrest.MatcherAssert.assertThat;
 
 /**
@@ -100,4 +102,18 @@ class SeverityUtilTest {
                 result, Matchers.equalTo(expResult));
     }
 
+    /**
+     * In Turkish, the lower case of "HIGH" is not "high" unless a locale is given.
+     */
+    @Test
+    void testEstimateCvssV2IgnoresDefaultLocale() {
+        final Locale defaultLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+            assertThat(SeverityUtil.estimateCvssV2("HIGH"), Matchers.equalTo(10.0));
+            assertThat(SeverityUtil.estimateCvssV2("CRITICAL"), Matchers.equalTo(10.0));
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
+    }
 }

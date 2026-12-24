@@ -24,6 +24,7 @@ import org.apache.commons.lang3.builder.HashCodeBuilder;
 import org.jspecify.annotations.NonNull;
 
 import java.io.Serializable;
+import java.util.Locale;
 import javax.annotation.concurrent.ThreadSafe;
 
 /**
@@ -197,9 +198,9 @@ public class Evidence implements Serializable, Comparable<Evidence> {
     @Override
     public int hashCode() {
         return new HashCodeBuilder(303, 367)
-                .append(StringUtils.lowerCase(name))
-                .append(StringUtils.lowerCase(source))
-                .append(StringUtils.lowerCase(value))
+                .append(StringUtils.lowerCase(name, Locale.ROOT))
+                .append(StringUtils.lowerCase(source, Locale.ROOT))
+                .append(StringUtils.lowerCase(value, Locale.ROOT))
                 .append(confidence)
                 .toHashCode();
     }
@@ -220,9 +221,9 @@ public class Evidence implements Serializable, Comparable<Evidence> {
         }
         final Evidence o = (Evidence) obj;
         return new EqualsBuilder()
-                .append(this.source == null ? null : this.source.toLowerCase(), o.source == null ? null : o.source.toLowerCase())
-                .append(this.name == null ? null : this.name.toLowerCase(), o.name == null ? null : o.name.toLowerCase())
-                .append(this.value == null ? null : this.value.toLowerCase(), o.value == null ? null : o.value.toLowerCase())
+                .append(this.source == null ? null : this.source.toLowerCase(Locale.ROOT), o.source == null ? null : o.source.toLowerCase(Locale.ROOT))
+                .append(this.name == null ? null : this.name.toLowerCase(Locale.ROOT), o.name == null ? null : o.name.toLowerCase(Locale.ROOT))
+                .append(this.value == null ? null : this.value.toLowerCase(Locale.ROOT), o.value == null ? null : o.value.toLowerCase(Locale.ROOT))
                 .append(this.confidence, o.getConfidence())
                 .append(this.fromHint, o.isFromHint())
                 .build();
@@ -237,9 +238,9 @@ public class Evidence implements Serializable, Comparable<Evidence> {
     @Override
     public int compareTo(@NonNull Evidence o) {
         return new CompareToBuilder()
-                .append(this.source == null ? null : this.source.toLowerCase(), o.source == null ? null : o.source.toLowerCase())
-                .append(this.name == null ? null : this.name.toLowerCase(), o.name == null ? null : o.name.toLowerCase())
-                .append(this.value == null ? null : this.value.toLowerCase(), o.value == null ? null : o.value.toLowerCase())
+                .append(this.source == null ? null : this.source.toLowerCase(Locale.ROOT), o.source == null ? null : o.source.toLowerCase(Locale.ROOT))
+                .append(this.name == null ? null : this.name.toLowerCase(Locale.ROOT), o.name == null ? null : o.name.toLowerCase(Locale.ROOT))
+                .append(this.value == null ? null : this.value.toLowerCase(Locale.ROOT), o.value == null ? null : o.value.toLowerCase(Locale.ROOT))
                 .append(this.confidence, o.getConfidence())
                 .append(this.fromHint, o.isFromHint())
                 .toComparison();

@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -110,7 +111,7 @@ public final class Checksum {
                 CHECKSUM_CACHE.put(file, fileChecksums);
             }
         }
-        switch (algorithm.toUpperCase()) {
+        switch (algorithm.toUpperCase(Locale.ROOT)) {
             case MD5:
                 return fileChecksums.md5;
             case SHA1:

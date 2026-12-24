@@ -31,6 +31,7 @@ import org.owasp.dependencycheck.utils.Settings;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /**
@@ -168,7 +169,7 @@ public class NvdCveAnalyzer extends AbstractAnalyzer {
             return true;
         }
         if (Ecosystem.NODEJS.equals(ecosystem)) {
-            switch (targetSoftware.toLowerCase()) {
+            switch (targetSoftware.toLowerCase(Locale.ROOT)) {
                 case "nodejs":
                 case "node.js":
                 case "node_js":
