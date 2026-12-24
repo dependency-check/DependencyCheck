@@ -20,6 +20,8 @@ package org.owasp.dependencycheck.utils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Locale;
+
 /**
  * Utility to estimate severity level scores.
  *
@@ -64,7 +66,7 @@ public final class SeverityUtil {
      * @return a score from 0 to 10
      */
     public static Double estimateCvssV2(String severity) {
-        switch (severity == null ? "none" : severity.toLowerCase()) {
+        switch (severity == null ? "none" : severity.toLowerCase(Locale.ROOT)) {
             case "critical":
             case "high":
                 return HIGH;
@@ -209,7 +211,7 @@ public final class SeverityUtil {
         INFO;
 
         public static Severity forUnscored(String value) {
-            switch (value == null ? "none" : value.toLowerCase()) {
+            switch (value == null ? "none" : value.toLowerCase(Locale.ROOT)) {
                 case "critical":
                     return CRITICAL;
                 case "high":

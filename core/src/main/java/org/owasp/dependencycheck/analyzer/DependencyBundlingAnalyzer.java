@@ -21,6 +21,7 @@ import com.github.packageurl.MalformedPackageURLException;
 import org.semver4j.Semver;
 import org.semver4j.SemverException;
 import java.io.File;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -124,7 +125,7 @@ public class DependencyBundlingAnalyzer extends AbstractDependencyComparingAnaly
                 }
             }
         } else if (isShadedJar(dependency, nextDependency)) {
-            if (dependency.getFileName().toLowerCase().endsWith("pom.xml")) {
+            if (dependency.getFileName().toLowerCase(Locale.ROOT).endsWith("pom.xml")) {
                 mergeDependencies(nextDependency, dependency, dependenciesToRemove);
                 nextDependency.removeRelatedDependencies(dependency);
                 return true;
@@ -133,7 +134,7 @@ public class DependencyBundlingAnalyzer extends AbstractDependencyComparingAnaly
                 dependency.removeRelatedDependencies(nextDependency);
             }
         } else if (isWebJar(dependency, nextDependency)) {
-            if (dependency.getFileName().toLowerCase().endsWith(".js")) {
+            if (dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".js")) {
                 mergeDependencies(nextDependency, dependency, dependenciesToRemove, true);
                 nextDependency.removeRelatedDependencies(dependency);
                 return true;
@@ -383,8 +384,8 @@ public class DependencyBundlingAnalyzer extends AbstractDependencyComparingAnaly
      * considered the "core" version.
      */
     protected boolean isCore(Dependency left, Dependency right) {
-        final String leftName = left.getFileName().toLowerCase();
-        final String rightName = right.getFileName().toLowerCase();
+        final String leftName = left.getFileName().toLowerCase(Locale.ROOT);
+        final String rightName = right.getFileName().toLowerCase(Locale.ROOT);
 
         final boolean returnVal;
         //TODO - should we get rid of this merging? It removes a true BOM...
@@ -458,8 +459,8 @@ public class DependencyBundlingAnalyzer extends AbstractDependencyComparingAnaly
                 || nextDependency.getSoftwareIdentifiers().isEmpty()) {
             return false;
         }
-        final String mainName = dependency.getFileName().toLowerCase();
-        final String nextName = nextDependency.getFileName().toLowerCase();
+        final String mainName = dependency.getFileName().toLowerCase(Locale.ROOT);
+        final String nextName = nextDependency.getFileName().toLowerCase(Locale.ROOT);
         if (mainName.endsWith(".jar") && nextName.endsWith(".js") && nextName.startsWith(mainName)) {
             return dependency.getSoftwareIdentifiers()
                     .stream().map(Identifier::getValue).collect(toSet())
@@ -510,8 +511,8 @@ public class DependencyBundlingAnalyzer extends AbstractDependencyComparingAnaly
                 || nextDependency.getSoftwareIdentifiers().isEmpty()) {
             return false;
         }
-        final String mainName = dependency.getFileName().toLowerCase();
-        final String nextName = nextDependency.getFileName().toLowerCase();
+        final String mainName = dependency.getFileName().toLowerCase(Locale.ROOT);
+        final String nextName = nextDependency.getFileName().toLowerCase(Locale.ROOT);
         if (mainName.endsWith(".jar") && nextName.endsWith("pom.xml")) {
             return dependency.getSoftwareIdentifiers().containsAll(nextDependency.getSoftwareIdentifiers());
         } else if (nextName.endsWith(".jar") && mainName.endsWith("pom.xml")) {

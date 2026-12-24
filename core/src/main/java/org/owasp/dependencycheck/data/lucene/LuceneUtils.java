@@ -18,6 +18,7 @@
 package org.owasp.dependencycheck.data.lucene;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.util.Locale;
 import javax.annotation.concurrent.ThreadSafe;
 
 /**
@@ -44,7 +45,7 @@ public final class LuceneUtils {
      * <code>false</code>
      */
     public static boolean isKeyword(String term) {
-        switch (term.toUpperCase()) {
+        switch (term.toUpperCase(Locale.ROOT)) {
             case "AND":
             case "OR":
             case "NOT":

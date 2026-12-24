@@ -21,6 +21,7 @@ import org.apache.commons.lang3.StringUtils;
 import io.github.jeremylong.openvulnerability.client.nvd.DefCveItem;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.TreeMap;
@@ -198,7 +199,7 @@ public class DescriptionEcosystemMapper {
     }
 
     private void search(String multicase, int[] ecosystemMap) {
-        final String c = multicase.toLowerCase();
+        final String c = multicase.toLowerCase(Locale.ROOT);
         ahoCorasickDoubleArrayTrie.parseText(c, (begin, end, value, index) -> {
             if (value.getNature() == EcosystemHintNature.FILE_EXTENSION) {
                 if (!isExtension(multicase, begin, end)) {

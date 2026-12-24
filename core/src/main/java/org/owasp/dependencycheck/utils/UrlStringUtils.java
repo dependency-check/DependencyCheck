@@ -22,6 +22,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 import javax.annotation.concurrent.ThreadSafe;
 
@@ -100,7 +101,7 @@ public final class UrlStringUtils {
         //add the domain except www and the tld.
         for (int i = 0; i < domain.length - 1; i++) {
             final String sub = domain[i];
-            if (Arrays.binarySearch(IGNORE_LIST, sub.toLowerCase()) < 0) {
+            if (Arrays.binarySearch(IGNORE_LIST, sub.toLowerCase(Locale.ROOT)) < 0) {
                 importantParts.add(sub);
             }
         }
