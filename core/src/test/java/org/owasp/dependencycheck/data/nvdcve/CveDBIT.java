@@ -85,6 +85,17 @@ class CveDBIT extends BaseDBTestCase {
     }
 
     /**
+     * The database only stores the CVSS v3 base metrics, so the vector must not
+     * contain any temporal or environmental metrics.
+     */
+    @Test
+    void testCvssV3VectorOnlyContainsBaseMetrics() {
+        Vulnerability result = instance.getVulnerability("CVE-2017-7525");
+        assertEquals("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", result.getCvssV3().toString());
+        assertEquals(result.getCvssV3().toString(), result.getCvssV3().getCvssData().getVectorString());
+    }
+
+    /**
      * Test of getVulnerabilities method, of class CveDB.
      */
     @Test
