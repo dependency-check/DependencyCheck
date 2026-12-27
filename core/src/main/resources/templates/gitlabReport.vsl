@@ -1,6 +1,6 @@
 {
-    "version": "15.0.6",
-    "schema": "https://gitlab.com/gitlab-org/security-products/security-report-schemas/-/raw/v15.0.6/dist/dependency-scanning-report-format.json?ref_type=tags", ##todo
+    "version": "15.0.7",
+    "schema": "https://gitlab.com/gitlab-org/security-products/security-report-schemas/-/raw/v15.0.7/dist/dependency-scanning-report-format.json?ref_type=tags", ##todo
     "scan": {
         ## this describes the tool responsible for scanning
         "scanner": {
@@ -99,8 +99,54 @@
 
                         ## optional properties
                         "name": "$enc.json($StringUtils.truncate($vulnerability.name, 255))",
-                        #if($vulnerability.description)
+                        #set($cvss = false)
+                        #set($cvssSummary = "")
+                        #if($vulnerability.cvssV4)
+                            #set($cvssVersion = "cvssV4")
+                            #set($cvss = $vulnerability.cvssV4.cvssData)
+                        #elseif($vulnerability.cvssV3)
+                            #set($cvssVersion = "cvssV3")
+                            #set($cvss = $vulnerability.cvssV3.cvssData)
+                        #elseif($vulnerability.cvssV2)
+                            #set($cvssVersion = "cvssV2")
+                            #set($cvss = $vulnerability.cvssV2.cvssData)
+                        #end
+                        #if($cvss)
+                            #set($cvssSummary = "$cvssVersion: $!cvss.baseSeverity, score: $!cvss.baseScore")
+                            #if($cvss.attackVector || $cvss.accessVector)
+                                #set($cvssSummary = "$cvssSummary ($cvss.vectorString)")
+                            #end
+                        #end
+                        #if($vulnerability.description && $cvssSummary != "")
+                        "description": "$enc.json($vulnerability.description)\n\n$enc.json($cvssSummary)",
+                        #elseif($vulnerability.description)
                         "description": "$enc.json($vulnerability.description)",
+                        #elseif($cvssSummary != "")
+                        "description": "$enc.json($cvssSummary)",
+                        #end
+                        ## GitLab rejects the whole report if a vector does not match the schema:
+                        ## - CVSS v4 vectors are only allowed since schema 15.2.3
+                        ## - toString() builds the vector from the metrics, vectorString may be in any form the source provides
+                        ## - a missing metric leaves an empty value in the vector
+                        #set($completeVector = "[^:/]+:[^:/]+(/[^:/]+:[^:/]+)*")
+                        #set($hasV3Vector = $vulnerability.cvssV3 && $vulnerability.cvssV3.toString().matches($completeVector))
+                        #set($hasV2Vector = $vulnerability.cvssV2 && $vulnerability.cvssV2.toString().matches($completeVector))
+                        #if($hasV3Vector || $hasV2Vector)
+                        "cvss_vectors": [
+                            #if($hasV3Vector)
+                            {
+                                "vendor": "$enc.json($vulnerability.getSource().name())",
+                                "vector": "$enc.json($vulnerability.cvssV3.toString())"
+                            }
+                            #end
+                            #if($hasV3Vector && $hasV2Vector),#end
+                            #if($hasV2Vector)
+                            {
+                                "vendor": "$enc.json($vulnerability.getSource().name())",
+                                "vector": "$enc.json($vulnerability.cvssV2.toString())"
+                            }
+                            #end
+                        ],
                         #end
                         #if($vulnerability.unscoredSeverity)
                             #if($vulnerability.unscoredSeverity.equals("0.0"))
@@ -114,6 +160,8 @@
                             #set($severity = $rpt.normalizeSeverity($vulnerability.cvssV3.cvssData.baseSeverity))
                         #elseif($vulnerability.cvssV2 && $vulnerability.cvssV2.cvssData && $vulnerability.cvssV2.cvssData.baseSeverity)
                             #set($severity = $rpt.normalizeSeverity($vulnerability.cvssV2.cvssData.baseSeverity))
+                        #else
+                            #set($severity = "Unknown")
                         #end
                         "severity": "$severity.substring(0,1).toUpperCase()$severity.substring(1)",
                         ## "solution": "" --> not implemented
