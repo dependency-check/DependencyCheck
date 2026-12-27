@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net471</TargetFramework>
+    <NodaTimeVersion Condition="'$(NodaTimeVersion)' == ''">1.0.0</NodaTimeVersion>
+    <BaseVersion>7.0.0</BaseVersion>
+    <HumanizerVersion>$(BaseVersion)</HumanizerVersion>
+    <BaseVersion>$(HumanizerVersion)-local</BaseVersion>
+  </PropertyGroup>
+
+  <Choose>
+    <When Condition="'$(TargetFramework)' == 'net8.0'">
+      <PropertyGroup>
+        <NodaTimeVersion>0.0.0</NodaTimeVersion>
+      </PropertyGroup>
+    </When>
+  </Choose>
+
+  <ItemGroup>
+    <PackageReference Include="NodaTime" Version="$(NodaTimeVersion)" />
+    <PackageReference Include="Humanizer" Version="$(HumanizerVersion)" />
+  </ItemGroup>
+
+  <Target Name="NotEvaluated">
+    <PropertyGroup>
+      <HumanizerVersion>0.0.0</HumanizerVersion>
+    </PropertyGroup>
+  </Target>
+
+</Project>

@@ -35,8 +35,6 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-import org.owasp.dependencycheck.utils.InterpolationUtil;
-import org.owasp.dependencycheck.utils.InterpolationUtil.SyntaxStyle;
 
 /**
  * Parses a nuget's Directory.Packages.props file using XPath.
@@ -49,7 +47,8 @@ public class DirectoryPackagesPropsParser {
      * Parses the given stream for Directory.Packages.props elements.
      *
      * @param stream the input stream to parse
-     * @param props the Directory.Build.props properties
+     * @param props the Directory.Build.props properties; the properties defined
+     * in Directory.Packages.props are added
      * @return a collection of discovered NuGet package references
      * @throws MSBuildProjectParseException if an exception occurs
      */
@@ -60,13 +59,13 @@ public class DirectoryPackagesPropsParser {
 
             final XPath xpath = XPathFactory.newInstance().newXPath();
             final Map<String, String> packages = new HashMap<>();
-            final Node centralNode = (Node) xpath.evaluate("/Project/PropertyGroup/ManagePackageVersionsCentrally", d, XPathConstants.NODE);
-            if (centralNode != null && centralNode.getChildNodes().getLength() == 1) {
-                final String val = centralNode.getChildNodes().item(0).getNodeValue();
-                if (!"true".equalsIgnoreCase(val)) {
-                    return packages;
-                }
-            } else {
+            DirectoryBuildPropsParser.readProperties(d, xpath, props);
+            String central = xpath.evaluate("/Project/PropertyGroup/ManagePackageVersionsCentrally", d).trim();
+            if (central.isEmpty()) {
+                // the property can also be set in Directory.Build.props
+                central = props.getProperty("ManagePackageVersionsCentrally");
+            }
+            if (!"true".equalsIgnoreCase(central)) {
                 return packages;
             }
             final NodeList nodeList = (NodeList) xpath.evaluate("//PackageVersion", d, XPathConstants.NODESET);
@@ -94,7 +93,7 @@ public class DirectoryPackagesPropsParser {
                 }
 
                 if (include != null && version != null) {
-                    version = InterpolationUtil.interpolate(version, props, SyntaxStyle.MSBUILD);
+                    // properties are resolved with the project as it can replace them
                     packages.put(include, version);
                 }
             }

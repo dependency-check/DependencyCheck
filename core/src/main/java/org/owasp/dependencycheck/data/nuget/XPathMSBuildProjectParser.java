@@ -50,7 +50,8 @@ public class XPathMSBuildProjectParser {
      * Parses the given stream for MSBuild PackageReference elements.
      *
      * @param stream the input stream to parse
-     * @param props the Directory.Build.props properties
+     * @param props the Directory.Build.props and Directory.Packages.props
+     * properties; the properties defined in the project are added
      * @param centrallyManaged a map of centrally managed package references
      * @return a collection of discovered NuGet package references
      * @throws MSBuildProjectParseException if an exception occurs
@@ -63,6 +64,12 @@ public class XPathMSBuildProjectParser {
 
             final XPath xpath = XPathFactory.newInstance().newXPath();
             final List<NugetPackageReference> packages = new ArrayList<>();
+
+            DirectoryBuildPropsParser.readProperties(d, xpath, props);
+            // a project can opt out of central package management
+            final String central = xpath.evaluate(
+                    "(/Project/PropertyGroup[not(@Condition)]/ManagePackageVersionsCentrally[not(@Condition)])[last()]", d).trim();
+            final boolean optOut = "false".equalsIgnoreCase(central);
 
             final NodeList nodeList = (NodeList) xpath.evaluate("//PackageReference", d, XPathConstants.NODESET);
 
@@ -82,7 +89,7 @@ public class XPathMSBuildProjectParser {
                 final String include = includeAttr.getNodeValue();
                 String version = null;
 
-                if (centrallyManaged.containsKey(include)) {
+                if (!optOut && centrallyManaged.containsKey(include)) {
                     if (attrs.getNamedItem("VersionOverride") != null) {
                         version = attrs.getNamedItem("VersionOverride").getNodeValue();
                     } else {

@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <NodaTimeVersion>$(NodaTimeVersion)-beta01</NodaTimeVersion>
+    <HumanizerVersion>8.0.0</HumanizerVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="NodaTime" Version="$(NodaTimeVersion)" />
+    <PackageVersion Include="Humanizer" Version="$(HumanizerVersion)" />
+  </ItemGroup>
+</Project>
