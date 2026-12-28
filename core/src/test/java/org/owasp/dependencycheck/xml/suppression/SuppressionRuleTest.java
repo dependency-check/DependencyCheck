@@ -539,7 +539,7 @@ class SuppressionRuleTest extends BaseTest {
 
     private Vulnerability createVulnerability() {
         Vulnerability v = new Vulnerability();
-        v.addCwe("CWE-287 Improper Authentication");
+        v.addCwe("CWE-287");
         v.setName("CVE-2013-1337");
 
         CvssV2 cvss = CvssUtil.vectorToCvssV2("/AV:N/AC:L/Au:N/C:P/I:P/A:P", 7.5);
