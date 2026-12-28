@@ -302,6 +302,34 @@
     </hint>
     <hint>
         <given>
+            <evidence type="product" source="pom" name="artifactid" regex="true" value="^bc(prov(-ext)?|pkix|tls|util|mail|jmail|pg|tsp)-jdk[0-9]+(on|to[0-9]+)?$" confidence="HIGHEST"/>
+        </given>
+        <add>
+            <evidence type="product" source="hint analyzer" name="product" value="bouncy_castle_for_java" confidence="HIGHEST"/>
+            <evidence type="product" source="hint analyzer" name="product" value="bc-java" confidence="HIGHEST"/>
+        </add>
+    </hint>
+    <!-- LTS and FIPS JARs may lack embedded POMs; file evidence adds only the product, not the vendor. -->
+    <hint>
+        <given>
+            <evidence type="product" source="pom" name="artifactid" regex="true" value="^bc(prov(-debug)?|util|pkix|mail|jmail|tls|pg|tsp)-lts[0-9]+on$"/>
+            <evidence type="product" source="file" name="name" regex="true" value="^bc(prov(-debug)?|util|pkix|mail|jmail|tls|pg|tsp)-lts[0-9]+on$" confidence="HIGH"/>
+        </given>
+        <add>
+            <evidence type="product" source="hint analyzer" name="product" value="bouncy_castle_for_java_lts" confidence="HIGH"/>
+        </add>
+    </hint>
+    <hint>
+        <given>
+            <evidence type="product" source="pom" name="artifactid" regex="true" value="^bc(-fips|(util|pkix|mail|jmail|tls|pg)-fips)$"/>
+            <evidence type="product" source="file" name="name" regex="true" value="^bc(-fips|(util|pkix|mail|jmail|tls|pg)-fips)$" confidence="HIGH"/>
+        </given>
+        <add>
+            <evidence type="product" source="hint analyzer" name="product" value="fips_java_api" confidence="HIGH"/>
+        </add>
+    </hint>
+    <hint>
+        <given>
             <evidence regex="true" type="vendor" source="pom" name="groupid" value="^.*[\.-]ws([\.-].*)?$"/>
         </given>
         <add>
