@@ -533,13 +533,17 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
         try {
             zip = ZipFile.builder().setFile(archive).get();
         } catch (IOException ex) {
-            if (!startsWithZipSignature(archive)) {
+            if (!startsLikeZip(archive)) {
                 LOGGER.debug("Skipping '{}' as it is not a zip file", archive.getPath(), ex);
                 return;
             }
             throw new ArchiveExtractionException(ex);
         }
         try (zip) {
+            if (zip.getFirstLocalFileHeaderOffset() > 0
+                    && containsLocalFileHeader(zip.getContentBeforeFirstLocalFileHeader())) {
+                throw new ZipException("The archive is truncated or damaged; its central directory is missing.");
+            }
             for (ZipArchiveEntry entry : Collections.list(zip.getEntries())) {
                 if (!entry.isDirectory() && !zip.canReadEntryData(entry)) {
                     throw new ZipException(String.format("Unsupported compression method %d for '%s'.",
@@ -562,15 +566,46 @@ public class ArchiveAnalyzer extends AbstractFileTypeAnalyzer {
     }
 
     /**
-     * Checks whether a file begins with a zip signature.
+     * Checks whether the data before a zip's first entry contains a zip entry
+     * of its own. It does when an archive is truncated: its central directory
+     * is gone, so ZipFile reads the central directory of a zip stored inside
+     * it instead. A launch script before an executable jar contains none.
+     *
+     * @param preamble the data before the zip's first entry
+     * @return true if the data contains a zip local file header
+     * @throws IOException thrown if the data cannot be read
+     */
+    private static boolean containsLocalFileHeader(InputStream preamble) throws IOException {
+        final byte[] header = {'P', 'K', 3, 4};
+        try (InputStream in = new BufferedInputStream(preamble)) {
+            int matched = 0;
+            int b;
+            while ((b = in.read()) != -1) {
+                if (b == header[matched]) {
+                    matched++;
+                    if (matched == header.length) {
+                        return true;
+                    }
+                } else {
+                    matched = b == header[0] ? 1 : 0;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks whether a file begins like a zip: with a zip signature, or with
+     * the launch script of a fully executable jar.
      *
      * @param file the file to check
-     * @return true if the file begins with a zip signature
+     * @return true if the file begins like a zip
      */
-    private static boolean startsWithZipSignature(File file) {
+    private static boolean startsLikeZip(File file) {
         try (FileInputStream in = new FileInputStream(file)) {
-            final byte[] signature = new byte[4];
-            return ZipArchiveInputStream.matches(signature, in.read(signature));
+            final byte[] start = new byte[4];
+            final int read = in.read(start);
+            return ZipArchiveInputStream.matches(start, read) || (read >= 2 && start[0] == '#' && start[1] == '!');
         } catch (IOException ex) {
             return false;
         }

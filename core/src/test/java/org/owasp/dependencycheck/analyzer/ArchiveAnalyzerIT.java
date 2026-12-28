@@ -515,4 +515,35 @@ class ArchiveAnalyzerIT extends BaseDBTestCase {
             instance.close();
         }
     }
+
+    /**
+     * Test of analyze method, of class ArchiveAnalyzer, with a truncated fully
+     * executable jar, which must fail analysis. Cut short in its launch script
+     * it has no central directory; cut in half it still ends with a complete
+     * jar stored inside it, whose central directory ZipFile finds instead.
+     */
+    @ParameterizedTest
+    @ValueSource(ints = {7000, 48553})
+    void testAnalyzeTruncatedExecutableJar(int length, @TempDir Path dir) throws Exception {
+        Settings settings = getSettings();
+        settings.setBoolean(Settings.KEYS.AUTO_UPDATE, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_NEXUS_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_CENTRAL_ENABLED, false);
+        settings.setBoolean(Settings.KEYS.ANALYZER_OSSINDEX_ENABLED, false);
+
+        ArchiveAnalyzer instance = new ArchiveAnalyzer();
+        instance.initialize(settings);
+        //trick the analyzer into thinking it is active.
+        instance.accept(new File("test.jar"));
+        try (Engine engine = new Engine(settings)) {
+            instance.prepare(null);
+            byte[] jar = Files.readAllBytes(BaseTest.getResourceAsFile(this, "bootable-0.1.0.jar").toPath());
+            File file = Files.write(dir.resolve("truncated.jar"), Arrays.copyOf(jar, length)).toFile();
+            Dependency dependency = new Dependency(file);
+
+            assertThrows(AnalysisException.class, () -> instance.analyze(dependency, engine));
+        } finally {
+            instance.close();
+        }
+    }
 }
