@@ -221,9 +221,9 @@ public class VulnerableSoftware extends Cpe implements Serializable {
 
     /**
      * Performs the same operation as Cpe.compareAttributes() - except
-     * additional rules are applied to match a1 to alpha1 and the comparison of
-     * update attributes will also return true if the only difference between
-     * the strings is an underscore or hyphen.
+     * additional rules are applied to match a1 to alpha1 or m1 to milestone1
+     * and the comparison of update attributes will also return true if the only
+     * difference between the strings is an underscore or hyphen.
      *
      * @param left the left value to compare
      * @param right the right value to compare
@@ -269,7 +269,7 @@ public class VulnerableSoftware extends Cpe implements Serializable {
             final Matcher m = p.matcher(right.toLowerCase());
             results = m.matches();
         }
-        if (!results && rightValue.matches("^[abu]\\d.*") && leftValue.matches("^(update|alpha|beta).*")) {
+        if (!results && rightValue.matches("^[abmu]\\d.*") && leftValue.matches("^(update|alpha|beta|milestone).*")) {
             switch (right.charAt(0)) {
                 case 'u':
                     results = compareUpdateAttributes(leftValue, "update" + rightValue.substring(1));
@@ -280,11 +280,14 @@ public class VulnerableSoftware extends Cpe implements Serializable {
                 case 'b':
                     results = compareUpdateAttributes(leftValue, "beta" + rightValue.substring(1));
                     break;
+                case 'm':
+                    results = compareUpdateAttributes(leftValue, "milestone" + rightValue.substring(1));
+                    break;
                 default:
                     break;
             }
         }
-        if (!results && leftValue.matches("^[abu]\\d.*") && rightValue.matches("^(update|alpha|beta).*")) {
+        if (!results && leftValue.matches("^[abmu]\\d.*") && rightValue.matches("^(update|alpha|beta|milestone).*")) {
             switch (left.charAt(0)) {
                 case 'u':
                     results = compareUpdateAttributes("update" + leftValue.substring(1), rightValue);
@@ -294,6 +297,9 @@ public class VulnerableSoftware extends Cpe implements Serializable {
                     break;
                 case 'b':
                     results = compareUpdateAttributes("beta" + leftValue.substring(1), rightValue);
+                    break;
+                case 'm':
+                    results = compareUpdateAttributes("milestone" + leftValue.substring(1), rightValue);
                     break;
                 default:
                     break;

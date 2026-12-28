@@ -117,7 +117,42 @@ class VulnerableSoftwareTest extends BaseTest {
         assertTrue(VulnerableSoftware.compareUpdateAttributes("alpha-1", "alpha1"));
         assertTrue(VulnerableSoftware.compareUpdateAttributes("b-1", "beta1"));
         assertFalse(VulnerableSoftware.compareUpdateAttributes("a1", "beta1"));
+        assertTrue(VulnerableSoftware.compareUpdateAttributes("milestone24", "m24"));
+        assertTrue(VulnerableSoftware.compareUpdateAttributes("m24", "milestone24"));
+        assertTrue(VulnerableSoftware.compareUpdateAttributes("milestone24", "m-24"));
+        assertTrue(VulnerableSoftware.compareUpdateAttributes("m-24", "milestone24"));
+        assertTrue(VulnerableSoftware.compareUpdateAttributes("milestone-24", "m24"));
+        assertTrue(VulnerableSoftware.compareUpdateAttributes("m24", "milestone_24"));
+        assertFalse(VulnerableSoftware.compareUpdateAttributes("milestone24", "m2"));
+        assertFalse(VulnerableSoftware.compareUpdateAttributes("m2", "milestone24"));
+        assertFalse(VulnerableSoftware.compareUpdateAttributes("milestone2", "m24"));
+        assertFalse(VulnerableSoftware.compareUpdateAttributes("m1", "beta1"));
+        assertFalse(VulnerableSoftware.compareUpdateAttributes("beta1", "m1"));
 
+    }
+
+    /**
+     * Test that a milestone version such as 11.0.0-M24 matches the update
+     * attribute used by the NVD.
+     *
+     * @throws CpeValidationException
+     */
+    @Test
+    void testMatchesMilestoneUpdate() throws CpeValidationException {
+        VulnerableSoftwareBuilder builder = new VulnerableSoftwareBuilder();
+        VulnerableSoftware vulnerable = builder.part(Part.APPLICATION).vendor("apache").product("tomcat").version("11.0.0")
+                .update("milestone24").build();
+        VulnerableSoftware identified = builder.part(Part.APPLICATION).vendor("apache").product("tomcat").version("11.0.0")
+                .update("m24").build();
+        assertTrue(vulnerable.matches(identified));
+
+        identified = builder.part(Part.APPLICATION).vendor("apache").product("tomcat").version("11.0.0")
+                .update("m2").build();
+        assertFalse(vulnerable.matches(identified));
+
+        identified = builder.part(Part.APPLICATION).vendor("apache").product("tomcat").version("10.1.0")
+                .update("m24").build();
+        assertFalse(vulnerable.matches(identified));
     }
 
     @Test
