@@ -28,6 +28,8 @@ import org.apache.commons.text.WordUtils;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.VelocityEngine;
 import org.apache.velocity.context.Context;
+import org.apache.velocity.exception.MathException;
+import org.apache.velocity.runtime.RuntimeConstants;
 import org.owasp.dependencycheck.analyzer.Analyzer;
 import org.owasp.dependencycheck.data.nvdcve.DatabaseProperties;
 import org.owasp.dependencycheck.dependency.Dependency;
@@ -264,7 +266,9 @@ public class ReportGenerator {
      * @return a velocity engine
      */
     private VelocityEngine createVelocityEngine() {
-        return new VelocityEngine();
+        final VelocityEngine engine = new VelocityEngine();
+        engine.setProperty(RuntimeConstants.STRICT_MATH, true);
+        return engine;
     }
 
     /**
@@ -429,6 +433,8 @@ public class ReportGenerator {
                 }
                 writer.flush();
             }
+        } catch (MathException ex) {
+            throw new ReportException("Invalid arithmetic in report template: " + templateName, ex);
         } catch (FileNotFoundException ex) {
             throw new ReportException("Unable to locate template file: " + templateName, ex);
         } catch (IOException ex) {
