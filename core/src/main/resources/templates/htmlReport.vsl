@@ -713,6 +713,14 @@ Getting Help: <a href="https://github.com/dependency-check/DependencyCheck/issue
                     #if($dependency.getSuppressedVulnerabilities().size()>0)
                         #set($vulnSuppressedCount=$vulnSuppressedCount+$dependency.getSuppressedVulnerabilities().size())
                     #end
+                    #foreach($related in $dependency.getRelatedDependencies())
+                        #if($related.getSuppressedIdentifiers().size()>0)
+                            #set($cpeSuppressedCount=$cpeSuppressedCount+1)
+                        #end
+                        #if($related.getSuppressedVulnerabilities().size()>0)
+                            #set($vulnSuppressedCount=$vulnSuppressedCount+$related.getSuppressedVulnerabilities().size())
+                        #end
+                    #end
                 #end
                 Scan Information (<a href="#" title="Click to toggle display" id="scanInformationToggle">show all</a>):<br/>
                     <ul class="indent">
@@ -1097,7 +1105,19 @@ Getting Help: <a href="https://github.com/dependency-check/DependencyCheck/issue
                     <h2 id="header-suppressed" class="expandable">Suppressed Vulnerabilities</h2>
                     <div id="content-suppressed" class="hidden">
 
+                    #set($suppressedDependencies = [])
                     #foreach($dependency in $dependencies)
+                        #if ($dependency.getSuppressedIdentifiers().size()>0 || $dependency.getSuppressedVulnerabilities().size()>0)
+                            #set($added = $suppressedDependencies.add($dependency))
+                        #end
+                        #foreach($related in $dependency.getRelatedDependencies())
+                            #if ($related.getSuppressedIdentifiers().size()>0 || $related.getSuppressedVulnerabilities().size()>0)
+                                #set($added = $suppressedDependencies.add($related))
+                            #end
+                        #end
+                    #end
+
+                    #foreach($dependency in $suppressedDependencies)
                         #if ($dependency.getSuppressedIdentifiers().size()>0 || $dependency.getSuppressedVulnerabilities().size()>0)
                             #set($lnkcnt=$lnkcnt+1)
                             <h3 class="subsectionheader standardsubsection">$enc.html($dependency.DisplayFileName)</h3>

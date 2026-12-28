@@ -23,8 +23,14 @@
 #set($vulnCount=0)
 #set($testCount=0)
 #foreach($dependency in $dependencies)
-    #if($dependency.getVulnerabilities().size()==0)
+    #set($depSuppressedCount = $dependency.getSuppressedVulnerabilities().size())
+    #foreach($related in $dependency.getRelatedDependencies())
+        #set($depSuppressedCount = $depSuppressedCount + $related.getSuppressedVulnerabilities().size())
+    #end
+    #if($dependency.getVulnerabilities().size()==0 && $depSuppressedCount==0)
         #set($testCount=$testCount + 1)
+    #else
+        #set($testCount=$testCount + $dependency.getVulnerabilities().size() + $depSuppressedCount)
     #end
     #if($dependency.getVulnerabilities())
         #set($vulnCount=$vulnCount+$dependency.getVulnerabilities().size())
@@ -39,13 +45,21 @@
 <testsuites failures="$vulnCount" name="dependency-check" tests="$testCount">
     #foreach($dependency in $dependencies)
         #set($suiteId=$suiteId+1)
-        #if($dependency.getVulnerabilities().size()==0 && $dependency.getSuppressedVulnerabilities().size()==0)
+        #set($suppressedSources = [$dependency])
+        #set($totalSuppressed = $dependency.getSuppressedVulnerabilities().size())
+        #foreach($related in $dependency.getRelatedDependencies())
+            #if($related.getSuppressedVulnerabilities().size()>0)
+                #set($added = $suppressedSources.add($related))
+                #set($totalSuppressed = $totalSuppressed + $related.getSuppressedVulnerabilities().size())
+            #end
+        #end
+        #if($dependency.getVulnerabilities().size()==0 && $totalSuppressed==0)
             #set($testCount=1)
             #set($skipped=0)
             #set($failed=0)
         #else
-            #set($testCount=$dependency.getVulnerabilities().size() + $dependency.getSuppressedVulnerabilities().size())
-            #set($skipped=$dependency.getSuppressedVulnerabilities().size())
+            #set($testCount=$dependency.getVulnerabilities().size() + $totalSuppressed)
+            #set($skipped=$totalSuppressed)
             #set($failed=$dependency.getVulnerabilities().size())
             #foreach($vuln in $dependency.getVulnerabilities())
                 #if( !($vuln.cvssV4 && $vuln.cvssV4.cvssData.baseScore >= $junitFailOnCvss) && !($vuln.cvssV3 && $vuln.cvssV3.cvssData.baseScore >= $junitFailOnCvss) && !($vuln.cvssV2 && $vuln.cvssV2.cvssData.baseScore >= $junitFailOnCvss) && !($vuln.unscoredSeverity && $rpt.estimateSeverity($vuln.unscoredSeverity) >= $junitFailOnCvss))
@@ -55,7 +69,7 @@
             #end
         #end
         <testsuite failures="$failed" errors="0" time="0" id="$suiteId" name="$enc.xml($dependency.FilePath)" package="$enc.xml($dependency.DisplayFileName)" skipped="$skipped" tests="$testCount" timestamp="$scanDateJunit">
-        #if($dependency.getVulnerabilities().size()==0 && $dependency.getSuppressedVulnerabilities().size()==0)
+        #if($dependency.getVulnerabilities().size()==0 && $totalSuppressed==0)
             <testcase classname="dependency-check" name="$enc.xml($dependency.DisplayFileName)"/>
         #end
         #foreach($vuln in $dependency.getVulnerabilities(true))
@@ -104,9 +118,11 @@
             <system-err>location: $enc.xml($dependency.FilePath), project-references: [ $enc.xml($referencedProjects) ]</system-err>
         </testcase>
         #end
-        #foreach($vuln in $dependency.getSuppressedVulnerabilities())
-            #if($dependency.getSoftwareIdentifiers().size()>0)
-                #set($vulnerableName=$dependency.getSoftwareIdentifiers().toArray()[0])
+        #foreach($supDep in $suppressedSources)
+        #foreach($vuln in $supDep.getSuppressedVulnerabilities())
+            #set($vulnerableName="")
+            #if($supDep.getSoftwareIdentifiers().size()>0)
+                #set($vulnerableName=$supDep.getSoftwareIdentifiers().toArray()[0])
             #elseif ($vuln.getSource().name().equals("NVD"))
                 #set($vulnerableName=$vuln.matchedVulnerableSoftware.toString())
             #else
@@ -116,7 +132,7 @@
                 #set($vulnerableName="")
             #end
             #set($notes="")
-            #foreach($id in $dependency.getSuppressedIdentifiers())
+            #foreach($id in $supDep.getSuppressedIdentifiers())
                 #if ($id.notes)
                     #if($notes)
                         #set($notes=$notes + ". ")
@@ -133,8 +149,9 @@
         <testcase classname="$enc.xml($vuln.name)" name="$enc.xml($vulnerableName)">
             <skipped#if($notes) message="$enc.xml($notes)"#end />
             <system-out>$enc.xml($vuln.description)</system-out>
-            <system-err>location: $enc.xml($dependency.FilePath)</system-err>
+            <system-err>location: $enc.xml($supDep.FilePath)</system-err>
         </testcase>
+        #end
         #end
     </testsuite>
     #end
