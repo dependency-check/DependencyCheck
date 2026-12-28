@@ -1,3 +1,205 @@
+#macro( writeJsonSuppressedVulnerability $vuln )
+                "source": "$enc.json($vuln.getSource().name())",
+                "name": "$enc.json($vuln.name)",
+#if($vuln.cvssV2)
+                    "cvssv2": {
+                        "score": $vuln.cvssV2.cvssData.baseScore
+                        ,"accessVector": "$!enc.json($vuln.cvssV2.cvssData.accessVector)"
+                        ,"accessComplexity": "$!enc.json($vuln.cvssV2.cvssData.accessComplexity)"
+                        ,"authenticationr": "$!enc.json($vuln.cvssV2.cvssData.authentication)"
+                        ,"confidentialityImpact": "$!enc.json($vuln.cvssV2.cvssData.confidentialityImpact)"
+                        ,"integrityImpact": "$!enc.json($vuln.cvssV2.cvssData.integrityImpact)"
+                        ,"availabilityImpact": "$!enc.json($vuln.cvssV2.cvssData.availabilityImpact)"
+                        ,"severity": "$enc.json($vuln.cvssV2.cvssData.baseSeverity)"
+#if($vuln.cvssV2.cvssData.version),"version": "$enc.json($vuln.cvssV2.cvssData.version)"#end
+#if($vuln.cvssV2.exploitabilityScore),"exploitabilityScore": "$enc.json($vuln.cvssV2.exploitabilityScore)"#end
+#if($vuln.cvssV2.impactScore),"impactScore": "$enc.json($vuln.cvssV2.impactScore)"#end
+#if($vuln.cvssV2.acInsufInfo),"acInsufInfo": "$enc.json($vuln.cvssV2.acInsufInfo)"#end
+#if($vuln.cvssV2.obtainAllPrivilege),"obtainAllPrivilege": "$enc.json($vuln.cvssV2.obtainAllPrivilege)"#end
+#if($vuln.cvssV2.obtainUserPrivilege),"obtainUserPrivilege": "$enc.json($vuln.cvssV2.obtainUserPrivilege)"#end
+#if($vuln.cvssV2.obtainOtherPrivilege),"obtainOtherPrivilege": "$enc.json($vuln.cvssV2.obtainOtherPrivilege)"#end
+#if($vuln.cvssV2.userInteractionRequired),"userInteractionRequired": "$enc.json($vuln.cvssV2.userInteractionRequired)"#end
+                    },
+#end
+#if($vuln.cvssV3)
+                    "cvssv3": {
+                        "baseScore": $vuln.cvssV3.cvssData.baseScore
+                        ,"attackVector": "$!enc.json($vuln.cvssV3.cvssData.attackVector)"
+                        ,"attackComplexity": "$!enc.json($vuln.cvssV3.cvssData.attackComplexity)"
+                        ,"privilegesRequired": "$!enc.json($vuln.cvssV3.cvssData.privilegesRequired)"
+                        ,"userInteraction": "$!enc.json($vuln.cvssV3.cvssData.userInteraction)"
+                        ,"scope": "$!enc.json($vuln.cvssV3.cvssData.scope)"
+                        ,"confidentialityImpact": "$!enc.json($vuln.cvssV3.cvssData.confidentialityImpact)"
+                        ,"integrityImpact": "$!enc.json($vuln.cvssV3.cvssData.integrityImpact)"
+                        ,"availabilityImpact": "$!enc.json($vuln.cvssV3.cvssData.availabilityImpact)"
+                        ,"baseSeverity": "$enc.json($vuln.cvssV3.cvssData.baseSeverity)"
+#if($vuln.cvssV3.exploitabilityScore),"exploitabilityScore": "$enc.json($vuln.cvssV3.exploitabilityScore)"#end
+#if($vuln.cvssV3.impactScore),"impactScore": "$enc.json($vuln.cvssV3.impactScore)"#end
+#if($vuln.cvssV3.cvssData.version),"version": "$enc.json($vuln.cvssV3.cvssData.version)"#end
+                    },
+#end
+#if($vuln.cvssV4)
+                    "cvssv4": {
+                        "baseScore": $vuln.cvssV4.cvssData.baseScore
+#if($vuln.cvssV4.cvssData.vectorString)
+                        ,"vectorString": "$enc.json($vuln.cvssV4.cvssData.vectorString)"
+#end
+#if($vuln.cvssV4.source)
+                        ,"source": "$enc.json($vuln.cvssV4.source)"
+#end
+#if($vuln.cvssV4.type)
+                        ,"type": "$enc.json($vuln.cvssV4.type)"
+#end
+#if($vuln.cvssV4.cvssData.version)
+                        ,"version": "$enc.json($vuln.cvssV4.cvssData.version)"
+#end
+#if($vuln.cvssV4.cvssData.attackVector)
+                        ,"attackVector": "$enc.json($vuln.cvssV4.cvssData.attackVector)"
+#end
+#if($vuln.cvssV4.cvssData.attackComplexity)
+                        ,"attackComplexity": "$enc.json($vuln.cvssV4.cvssData.attackComplexity)"
+#end
+#if($vuln.cvssV4.cvssData.attackRequirements)
+                        ,"attackRequirements": "$enc.json($vuln.cvssV4.cvssData.attackRequirements)"
+#end
+#if($vuln.cvssV4.cvssData.privilegesRequired)
+                        ,"privilegesRequired": "$enc.json($vuln.cvssV4.cvssData.privilegesRequired)"
+#end
+#if($vuln.cvssV4.cvssData.userInteraction)
+                        ,"userInteraction": "$enc.json($vuln.cvssV4.cvssData.userInteraction)"
+#end
+#if($vuln.cvssV4.cvssData.vulnConfidentialityImpact)
+                        ,"vulnerableSystemConfidentiality": "$enc.json($vuln.cvssV4.cvssData.vulnConfidentialityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.vulnIntegrityImpact)
+                        ,"vulnerableSystemIntegrity": "$enc.json($vuln.cvssV4.cvssData.vulnIntegrityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.vulnAvailabilityImpact)
+                        ,"vulnerableSystemAvailability": "$enc.json($vuln.cvssV4.cvssData.vulnAvailabilityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.subConfidentialityImpact)
+                        ,"subsequentSystemConfidentiality": "$enc.json($vuln.cvssV4.cvssData.subConfidentialityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.subIntegrityImpact)
+                        ,"subsequentSystemIntegrity": "$enc.json($vuln.cvssV4.cvssData.subIntegrityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.subAvailabilityImpact)
+                        ,"subsequentSystemAvailability": "$enc.json($vuln.cvssV4.cvssData.subAvailabilityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.exploitMaturity)
+                        ,"exploitMaturity": "$enc.json($vuln.cvssV4.cvssData.exploitMaturity)"
+#end
+#if($vuln.cvssV4.cvssData.confidentialityRequirement)
+                        ,"confidentialityRequirements": "$enc.json($vuln.cvssV4.cvssData.confidentialityRequirement)"
+#end
+#if($vuln.cvssV4.cvssData.integrityRequirement)
+                        ,"integrityRequirements": "$enc.json($vuln.cvssV4.cvssData.integrityRequirement)"
+#end
+#if($vuln.cvssV4.cvssData.availabilityRequirement)
+                        ,"availabilityRequirements": "$enc.json($vuln.cvssV4.cvssData.availabilityRequirement)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedAttackVector)
+                        ,"modifiedAttackVector": "$enc.json($vuln.cvssV4.cvssData.modifiedAttackVector)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedAttackComplexity)
+                        ,"modifiedAttackComplexity": "$enc.json($vuln.cvssV4.cvssData.modifiedAttackComplexity)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedAttackRequirements)
+                        ,"modifiedAttackRequirements": "$enc.json($vuln.cvssV4.cvssData.modifiedAttackRequirements)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedPrivilegesRequired)
+                        ,"modifiedPrivilegesRequired": "$enc.json($vuln.cvssV4.cvssData.modifiedPrivilegesRequired)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedUserInteraction)
+                        ,"modifiedUserInteraction": "$enc.json($vuln.cvssV4.cvssData.modifiedUserInteraction)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedVulnConfidentialityImpact)
+                        ,"modifiedVulnerableSystemConfidentiality": "$enc.json($vuln.cvssV4.cvssData.modifiedVulnConfidentialityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedVulnIntegrityImpact)
+                        ,"modifiedVulnerableSystemIntegrity": "$enc.json($vuln.cvssV4.cvssData.modifiedVulnIntegrityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedVulnAvailabilityImpact)
+                        ,"modifiedVulnerableSystemAvailability": "$enc.json($vuln.cvssV4.cvssData.modifiedVulnAvailabilityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedSubConfidentialityImpact)
+                        ,"modifiedSubsequentSystemConfidentiality": "$enc.json($vuln.cvssV4.cvssData.modifiedSubConfidentialityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedSubIntegrityImpact)
+                        ,"modifiedSubsequentSystemIntegrity": "$enc.json($vuln.cvssV4.cvssData.modifiedSubIntegrityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.modifiedSubAvailabilityImpact)
+                        ,"modifiedSubsequentSystemAvailability": "$enc.json($vuln.cvssV4.cvssData.modifiedSubAvailabilityImpact)"
+#end
+#if($vuln.cvssV4.cvssData.safety)
+                        ,"safety": "$enc.json($vuln.cvssV4.cvssData.safety)"
+#end
+#if($vuln.cvssV4.cvssData.automatable)
+                        ,"automatable": "$enc.json($vuln.cvssV4.cvssData.automatable)"
+#end
+#if($vuln.cvssV4.cvssData.recovery)
+                        ,"recovery": "$enc.json($vuln.cvssV4.cvssData.recovery)"
+#end
+#if($vuln.cvssV4.cvssData.valueDensity)
+                        ,"valueDensity": "$enc.json($vuln.cvssV4.cvssData.valueDensity)"
+#end
+#if($vuln.cvssV4.cvssData.vulnerabilityResponseEffort)
+                        ,"vulnerabilityResponseEffort": "$enc.json($vuln.cvssV4.cvssData.vulnerabilityResponseEffort)"
+#end
+#if($vuln.cvssV4.cvssData.providerUrgency)
+                        ,"providerUrgency": "$enc.json($vuln.cvssV4.cvssData.providerUrgency)"
+#end
+#if($vuln.cvssV4.cvssData.baseSeverity)
+                        ,"baseSeverity": "$enc.json($vuln.cvssV4.cvssData.baseSeverity)"
+#end
+#if($vuln.cvssV4.cvssData.threatScore)
+                        ,"threatScore": $vuln.cvssV4.cvssData.threatScore
+#end
+#if($vuln.cvssV4.cvssData.threatSeverity)
+                        ,"threatSeverity": "$enc.json($vuln.cvssV4.cvssData.threatSeverity)"
+#end
+#if($vuln.cvssV4.cvssData.environmentalScore)
+                        ,"environmentalScore": $vuln.cvssV4.cvssData.environmentalScore
+#end
+#if($vuln.cvssV4.cvssData.environmentalSeverity)
+                        ,"environmentalSeverity": "$enc.json($vuln.cvssV4.cvssData.environmentalSeverity)"
+#end
+                    },
+#end
+#if (!$vuln.cwes.isEmpty())
+                    "cwes": [
+#set($addComma=0)
+#foreach($cweEntry in $vuln.cwes.entries)
+                        #if($cweEntry) #if($addComma==1),#else#set($addComma=1)#end
+                        "$enc.json($cweEntry)"#end
+#end
+                    ],
+#end
+                "description": "$enc.json($vuln.description)",
+                "notes": "#if ($vuln.notes)$enc.json($vuln.notes)#end",
+                "references": [
+                    #foreach($ref in $vuln.getReferences())
+                        #if($foreach.count > 1),#end {
+                    "source": "$enc.json($ref.source)"
+                    #if ($ref.url),"url": "$enc.json($ref.url)"#end
+                    #if ($ref.name),"name": "$enc.json($ref.name)"#end
+                    }#end
+                ],
+                "vulnerableSoftware": [
+                    #foreach($vs in $vuln.getVulnerableSoftware(true))
+                        #if($foreach.count > 1),#end {
+                        "software": { 
+                            "id":"$enc.json($vs.toCpe23FS())"
+                            #if($vs == $vuln.matchedVulnerableSoftware),"vulnerabilityIdMatched":"true"#end
+                            #if($vs.versionStartIncluding),"versionStartIncluding":"$enc.json($vs.versionStartIncluding)"#end
+                            #if($vs.versionStartExcluding),"versionStartExcluding":"$enc.json($vs.versionStartExcluding)"#end
+                            #if($vs.versionEndIncluding),"versionEndIncluding":"$enc.json($vs.versionEndIncluding)"#end
+                            #if($vs.versionEndExcluding),"versionEndExcluding":"$enc.json($vs.versionEndExcluding)"#end
+                            #if(!$vs.vulnerable),"vulnerable":"$vs.vulnerable"#end
+                        }
+                    }#end
+                ]
+#end
 {
     "reportSchema": "1.1",
     "scanInfo": {
@@ -101,6 +303,24 @@
                                 #if ($id.notes),"notes": "$enc.json($id.notes)"#end
                             }
                         #end
+                    ]#end
+                    #if($related.getSuppressedIdentifiers().size()>0)
+                    ,"suppressedVulnerabilityIds": [
+                        #foreach($id in $related.getSuppressedIdentifiers())
+                            #if($foreach.count > 1),#end
+                            {
+                                "id": "$enc.json($id.value)"
+                                #if($id.confidence),"confidence": "$enc.json($id.confidence)"#end
+                                #if($id.url),"url": "$enc.json($id.url)"#end
+                                #if($id.notes),"notes": "$enc.json($id.notes)"#end
+                            }
+                        #end
+                    ]#end
+                    #if($related.getSuppressedVulnerabilities().size()>0)
+                    ,"suppressedVulnerabilities": [
+                        #foreach($vuln in $related.getSuppressedVulnerabilities(true))#if($foreach.count > 1),#end {
+                        #writeJsonSuppressedVulnerability($vuln)
+                        }#end
                     ]#end
                 }
                 #end
@@ -407,206 +627,7 @@
             #if($dependency.getSuppressedVulnerabilities().size()>0 || $dependency.getSuppressedVulnerabilities().size()>0)
             ,"suppressedVulnerabilities": [
                 #foreach($vuln in $dependency.getSuppressedVulnerabilities(true))#if($foreach.count > 1),#end {
-                "source": "$enc.json($vuln.getSource().name())",
-                "name": "$enc.json($vuln.name)",
-#if($vuln.cvssV2)
-                    "cvssv2": {
-                        "score": $vuln.cvssV2.cvssData.baseScore
-                        ,"accessVector": "$!enc.json($vuln.cvssV2.cvssData.accessVector)"
-                        ,"accessComplexity": "$!enc.json($vuln.cvssV2.cvssData.accessComplexity)"
-                        ,"authenticationr": "$!enc.json($vuln.cvssV2.cvssData.authentication)"
-                        ,"confidentialityImpact": "$!enc.json($vuln.cvssV2.cvssData.confidentialityImpact)"
-                        ,"integrityImpact": "$!enc.json($vuln.cvssV2.cvssData.integrityImpact)"
-                        ,"availabilityImpact": "$!enc.json($vuln.cvssV2.cvssData.availabilityImpact)"
-                        ,"severity": "$enc.json($vuln.cvssV2.cvssData.baseSeverity)"
-#if($vuln.cvssV2.cvssData.version),"version": "$enc.json($vuln.cvssV2.cvssData.version)"#end
-#if($vuln.cvssV2.exploitabilityScore),"exploitabilityScore": "$enc.json($vuln.cvssV2.exploitabilityScore)"#end
-#if($vuln.cvssV2.impactScore),"impactScore": "$enc.json($vuln.cvssV2.impactScore)"#end
-#if($vuln.cvssV2.acInsufInfo),"acInsufInfo": "$enc.json($vuln.cvssV2.acInsufInfo)"#end
-#if($vuln.cvssV2.obtainAllPrivilege),"obtainAllPrivilege": "$enc.json($vuln.cvssV2.obtainAllPrivilege)"#end
-#if($vuln.cvssV2.obtainUserPrivilege),"obtainUserPrivilege": "$enc.json($vuln.cvssV2.obtainUserPrivilege)"#end
-#if($vuln.cvssV2.obtainOtherPrivilege),"obtainOtherPrivilege": "$enc.json($vuln.cvssV2.obtainOtherPrivilege)"#end
-#if($vuln.cvssV2.userInteractionRequired),"userInteractionRequired": "$enc.json($vuln.cvssV2.userInteractionRequired)"#end
-                    },
-#end
-#if($vuln.cvssV3)
-                    "cvssv3": {
-                        "baseScore": $vuln.cvssV3.cvssData.baseScore
-                        ,"attackVector": "$!enc.json($vuln.cvssV3.cvssData.attackVector)"
-                        ,"attackComplexity": "$!enc.json($vuln.cvssV3.cvssData.attackComplexity)"
-                        ,"privilegesRequired": "$!enc.json($vuln.cvssV3.cvssData.privilegesRequired)"
-                        ,"userInteraction": "$!enc.json($vuln.cvssV3.cvssData.userInteraction)"
-                        ,"scope": "$!enc.json($vuln.cvssV3.cvssData.scope)"
-                        ,"confidentialityImpact": "$!enc.json($vuln.cvssV3.cvssData.confidentialityImpact)"
-                        ,"integrityImpact": "$!enc.json($vuln.cvssV3.cvssData.integrityImpact)"
-                        ,"availabilityImpact": "$!enc.json($vuln.cvssV3.cvssData.availabilityImpact)"
-                        ,"baseSeverity": "$enc.json($vuln.cvssV3.cvssData.baseSeverity)"
-#if($vuln.cvssV3.exploitabilityScore),"exploitabilityScore": "$enc.json($vuln.cvssV3.exploitabilityScore)"#end
-#if($vuln.cvssV3.impactScore),"impactScore": "$enc.json($vuln.cvssV3.impactScore)"#end
-#if($vuln.cvssV3.cvssData.version),"version": "$enc.json($vuln.cvssV3.cvssData.version)"#end
-                    },
-#end
-#if($vuln.cvssV4)
-                    "cvssv4": {
-                        "baseScore": $vuln.cvssV4.cvssData.baseScore
-#if($vuln.cvssV4.cvssData.vectorString)
-                        ,"vectorString": "$enc.json($vuln.cvssV4.cvssData.vectorString)"
-#end
-#if($vuln.cvssV4.source)
-                        ,"source": "$enc.json($vuln.cvssV4.source)"
-#end
-#if($vuln.cvssV4.type)
-                        ,"type": "$enc.json($vuln.cvssV4.type)"
-#end
-#if($vuln.cvssV4.cvssData.version)
-                        ,"version": "$enc.json($vuln.cvssV4.cvssData.version)"
-#end
-#if($vuln.cvssV4.cvssData.attackVector)
-                        ,"attackVector": "$enc.json($vuln.cvssV4.cvssData.attackVector)"
-#end
-#if($vuln.cvssV4.cvssData.attackComplexity)
-                        ,"attackComplexity": "$enc.json($vuln.cvssV4.cvssData.attackComplexity)"
-#end
-#if($vuln.cvssV4.cvssData.attackRequirements)
-                        ,"attackRequirements": "$enc.json($vuln.cvssV4.cvssData.attackRequirements)"
-#end
-#if($vuln.cvssV4.cvssData.privilegesRequired)
-                        ,"privilegesRequired": "$enc.json($vuln.cvssV4.cvssData.privilegesRequired)"
-#end
-#if($vuln.cvssV4.cvssData.userInteraction)
-                        ,"userInteraction": "$enc.json($vuln.cvssV4.cvssData.userInteraction)"
-#end
-#if($vuln.cvssV4.cvssData.vulnConfidentialityImpact)
-                        ,"vulnerableSystemConfidentiality": "$enc.json($vuln.cvssV4.cvssData.vulnConfidentialityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.vulnIntegrityImpact)
-                        ,"vulnerableSystemIntegrity": "$enc.json($vuln.cvssV4.cvssData.vulnIntegrityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.vulnAvailabilityImpact)
-                        ,"vulnerableSystemAvailability": "$enc.json($vuln.cvssV4.cvssData.vulnAvailabilityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.subConfidentialityImpact)
-                        ,"subsequentSystemConfidentiality": "$enc.json($vuln.cvssV4.cvssData.subConfidentialityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.subIntegrityImpact)
-                        ,"subsequentSystemIntegrity": "$enc.json($vuln.cvssV4.cvssData.subIntegrityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.subAvailabilityImpact)
-                        ,"subsequentSystemAvailability": "$enc.json($vuln.cvssV4.cvssData.subAvailabilityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.exploitMaturity)
-                        ,"exploitMaturity": "$enc.json($vuln.cvssV4.cvssData.exploitMaturity)"
-#end
-#if($vuln.cvssV4.cvssData.confidentialityRequirement)
-                        ,"confidentialityRequirements": "$enc.json($vuln.cvssV4.cvssData.confidentialityRequirement)"
-#end
-#if($vuln.cvssV4.cvssData.integrityRequirement)
-                        ,"integrityRequirements": "$enc.json($vuln.cvssV4.cvssData.integrityRequirement)"
-#end
-#if($vuln.cvssV4.cvssData.availabilityRequirement)
-                        ,"availabilityRequirements": "$enc.json($vuln.cvssV4.cvssData.availabilityRequirement)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedAttackVector)
-                        ,"modifiedAttackVector": "$enc.json($vuln.cvssV4.cvssData.modifiedAttackVector)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedAttackComplexity)
-                        ,"modifiedAttackComplexity": "$enc.json($vuln.cvssV4.cvssData.modifiedAttackComplexity)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedAttackRequirements)
-                        ,"modifiedAttackRequirements": "$enc.json($vuln.cvssV4.cvssData.modifiedAttackRequirements)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedPrivilegesRequired)
-                        ,"modifiedPrivilegesRequired": "$enc.json($vuln.cvssV4.cvssData.modifiedPrivilegesRequired)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedUserInteraction)
-                        ,"modifiedUserInteraction": "$enc.json($vuln.cvssV4.cvssData.modifiedUserInteraction)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedVulnConfidentialityImpact)
-                        ,"modifiedVulnerableSystemConfidentiality": "$enc.json($vuln.cvssV4.cvssData.modifiedVulnConfidentialityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedVulnIntegrityImpact)
-                        ,"modifiedVulnerableSystemIntegrity": "$enc.json($vuln.cvssV4.cvssData.modifiedVulnIntegrityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedVulnAvailabilityImpact)
-                        ,"modifiedVulnerableSystemAvailability": "$enc.json($vuln.cvssV4.cvssData.modifiedVulnAvailabilityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedSubConfidentialityImpact)
-                        ,"modifiedSubsequentSystemConfidentiality": "$enc.json($vuln.cvssV4.cvssData.modifiedSubConfidentialityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedSubIntegrityImpact)
-                        ,"modifiedSubsequentSystemIntegrity": "$enc.json($vuln.cvssV4.cvssData.modifiedSubIntegrityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.modifiedSubAvailabilityImpact)
-                        ,"modifiedSubsequentSystemAvailability": "$enc.json($vuln.cvssV4.cvssData.modifiedSubAvailabilityImpact)"
-#end
-#if($vuln.cvssV4.cvssData.safety)
-                        ,"safety": "$enc.json($vuln.cvssV4.cvssData.safety)"
-#end
-#if($vuln.cvssV4.cvssData.automatable)
-                        ,"automatable": "$enc.json($vuln.cvssV4.cvssData.automatable)"
-#end
-#if($vuln.cvssV4.cvssData.recovery)
-                        ,"recovery": "$enc.json($vuln.cvssV4.cvssData.recovery)"
-#end
-#if($vuln.cvssV4.cvssData.valueDensity)
-                        ,"valueDensity": "$enc.json($vuln.cvssV4.cvssData.valueDensity)"
-#end
-#if($vuln.cvssV4.cvssData.vulnerabilityResponseEffort)
-                        ,"vulnerabilityResponseEffort": "$enc.json($vuln.cvssV4.cvssData.vulnerabilityResponseEffort)"
-#end
-#if($vuln.cvssV4.cvssData.providerUrgency)
-                        ,"providerUrgency": "$enc.json($vuln.cvssV4.cvssData.providerUrgency)"
-#end
-#if($vuln.cvssV4.cvssData.baseSeverity)
-                        ,"baseSeverity": "$enc.json($vuln.cvssV4.cvssData.baseSeverity)"
-#end
-#if($vuln.cvssV4.cvssData.threatScore)
-                        ,"threatScore": $vuln.cvssV4.cvssData.threatScore
-#end
-#if($vuln.cvssV4.cvssData.threatSeverity)
-                        ,"threatSeverity": "$enc.json($vuln.cvssV4.cvssData.threatSeverity)"
-#end
-#if($vuln.cvssV4.cvssData.environmentalScore)
-                        ,"environmentalScore": $vuln.cvssV4.cvssData.environmentalScore
-#end
-#if($vuln.cvssV4.cvssData.environmentalSeverity)
-                        ,"environmentalSeverity": "$enc.json($vuln.cvssV4.cvssData.environmentalSeverity)"
-#end
-                    },
-#end
-#if (!$vuln.cwes.isEmpty())
-                    "cwes": [
-#set($addComma=0)
-#foreach($cweEntry in $vuln.cwes.entries)
-                        #if($cweEntry) #if($addComma==1),#else#set($addComma=1)#end
-                        "$enc.json($cweEntry)"#end
-#end
-                    ],
-#end
-                "description": "$enc.json($vuln.description)",
-                "notes": "#if ($vuln.notes)$enc.json($vuln.notes)#end",
-                "references": [
-                    #foreach($ref in $vuln.getReferences())
-                        #if($foreach.count > 1),#end {
-                    "source": "$enc.json($ref.source)"
-                    #if ($ref.url),"url": "$enc.json($ref.url)"#end
-                    #if ($ref.name),"name": "$enc.json($ref.name)"#end
-                    }#end
-                ],
-                "vulnerableSoftware": [
-                    #foreach($vs in $vuln.getVulnerableSoftware(true))
-                        #if($foreach.count > 1),#end {
-                        "software": { 
-                            "id":"$enc.json($vs.toCpe23FS())"
-                            #if($vs == $vuln.matchedVulnerableSoftware),"vulnerabilityIdMatched":"true"#end
-                            #if($vs.versionStartIncluding),"versionStartIncluding":"$enc.json($vs.versionStartIncluding)"#end
-                            #if($vs.versionStartExcluding),"versionStartExcluding":"$enc.json($vs.versionStartExcluding)"#end
-                            #if($vs.versionEndIncluding),"versionEndIncluding":"$enc.json($vs.versionEndIncluding)"#end
-                            #if($vs.versionEndExcluding),"versionEndExcluding":"$enc.json($vs.versionEndExcluding)"#end
-                            #if(!$vs.vulnerable),"vulnerable":"$vs.vulnerable"#end
-                        }
-                    }#end
-                ]
+                #writeJsonSuppressedVulnerability($vuln)
                 }#end
             ]#end
         }#end
