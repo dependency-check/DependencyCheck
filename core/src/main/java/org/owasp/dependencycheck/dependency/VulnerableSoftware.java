@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 
 import javax.annotation.concurrent.ThreadSafe;
 
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.builder.CompareToBuilder;
 import org.apache.commons.lang3.builder.EqualsBuilder;
 import org.apache.commons.lang3.builder.HashCodeBuilder;
@@ -50,6 +51,15 @@ public class VulnerableSoftware extends Cpe implements Serializable {
      * The serial version UID.
      */
     private static final long serialVersionUID = 605319412326651052L;
+
+    /**
+     * The update values that the NVD uses for pre-releases. Values that are not
+     * clearly a pre-release, like <code>sp1</code>, <code>p1</code>,
+     * <code>b1</code> (beta or build) or <code>final</code>, are not included.
+     */
+    private static final Pattern PRE_RELEASE_UPDATE = Pattern.compile(
+            "(?:(?:alpha|beta|milestone|rc|cr|candidate|candidate_release|pre|pre-?release|preview|dev)[\\d._-]*|m\\d+)",
+            Pattern.CASE_INSENSITIVE);
 
     /**
      * The ending range, excluding the specified version, for matching
@@ -217,6 +227,21 @@ public class VulnerableSoftware extends Cpe implements Serializable {
         result &= compareAttributes(this.getTargetHw(), target.getTargetHw());
         result &= compareAttributes(this.getOther(), target.getOther());
         return result;
+    }
+
+    /**
+     * Determines if this entry names exactly one version, and this version is a
+     * pre-release; for example <code>11.0.0:milestone16</code>. An entry with a
+     * version range is never an exact pre-release, because the range can also
+     * contain final versions.
+     *
+     * @return <code>true</code> if the entry is for exactly one pre-release;
+     * otherwise <code>false</code>
+     */
+    public boolean isExactPreRelease() {
+        return StringUtils.isAllEmpty(versionStartIncluding, versionStartExcluding, versionEndIncluding, versionEndExcluding)
+                && !LogicalValue.ANY.getAbbreviation().equals(getVersion())
+                && PRE_RELEASE_UPDATE.matcher(getUpdate()).matches();
     }
 
     /**

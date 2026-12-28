@@ -17,6 +17,7 @@
  */
 package org.owasp.dependencycheck.analyzer;
 
+import org.apache.commons.lang3.StringUtils;
 import org.owasp.dependencycheck.Engine;
 import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.analyzer.exception.LambdaExceptionWrapper;
@@ -27,10 +28,17 @@ import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.dependency.Vulnerability;
 import org.owasp.dependencycheck.dependency.Vulnerability.Source;
 import org.owasp.dependencycheck.dependency.naming.CpeIdentifier;
+import org.owasp.dependencycheck.dependency.naming.Identifier;
+import org.owasp.dependencycheck.dependency.naming.PurlIdentifier;
+import org.owasp.dependencycheck.utils.DependencyVersion;
 import org.owasp.dependencycheck.utils.Settings;
+import us.springett.parsers.cpe.Cpe;
+import us.springett.parsers.cpe.values.LogicalValue;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -42,6 +50,12 @@ import java.util.stream.Collectors;
  */
 @ThreadSafe
 public class NvdCveAnalyzer extends AbstractAnalyzer {
+
+    /**
+     * A package version that is known to be a final version.
+     */
+    private static final Pattern FINAL_VERSION = Pattern.compile("v?(\\d+(?:\\.\\d+){1,5})(?:[.-](?:final|ga))?",
+            Pattern.CASE_INSENSITIVE);
 
     /**
      * Analyzes a dependency and attempts to determine if there are any CPE
@@ -61,7 +75,8 @@ public class NvdCveAnalyzer extends AbstractAnalyzer {
                     .map(i -> (CpeIdentifier) i)
                     .forEach(i -> {
                         try {
-                            final List<Vulnerability> vulns = filterEcosystem(dependency.getEcosystem(), cveDB.getVulnerabilities(i.getCpe()));
+                            final List<Vulnerability> vulns = filterEcosystem(dependency.getEcosystem(),
+                                    cveDB.getVulnerabilities(i.getCpe(), isFinalVersion(dependency, i.getCpe())));
 
                             if (Ecosystem.NODEJS.equals(dependency.getEcosystem())) {
                                 replaceOrAddVulnerability(dependency, vulns);
@@ -77,7 +92,8 @@ public class NvdCveAnalyzer extends AbstractAnalyzer {
                     .map(i -> (CpeIdentifier) i)
                     .forEach(i -> {
                         try {
-                            final List<Vulnerability> vulns = filterEcosystem(dependency.getEcosystem(), cveDB.getVulnerabilities(i.getCpe()));
+                            final List<Vulnerability> vulns = filterEcosystem(dependency.getEcosystem(),
+                                    cveDB.getVulnerabilities(i.getCpe(), isFinalVersion(dependency, i.getCpe())));
                             dependency.addSuppressedVulnerabilities(vulns);
                         } catch (DatabaseException ex) {
                             throw new LambdaExceptionWrapper(new AnalysisException(ex));
@@ -151,6 +167,36 @@ public class NvdCveAnalyzer extends AbstractAnalyzer {
                 .filter(v -> !v.getVulnerableSoftware().isEmpty())
                 .collect(Collectors.toUnmodifiableList());
 
+    }
+
+    /**
+     * Determines if the CPE is for a final version, i.e. not for a pre-release.
+     * This is only known if every package URL of the dependency, except generic
+     * ones, has a version of two to six numbers like <code>11.0.0</code>,
+     * optionally followed by "Final" or "GA". Versions from other evidence,
+     * like the file version of a DLL, can hide a qualifier.
+     *
+     * @param dependency the dependency
+     * @param cpe the CPE identified for the dependency
+     * @return <code>true</code> if the CPE is known to be for a final version;
+     * otherwise <code>false</code>
+     */
+    static boolean isFinalVersion(Dependency dependency, Cpe cpe) {
+        if (!LogicalValue.ANY.getAbbreviation().equals(cpe.getUpdate())) {
+            return false;
+        }
+        final DependencyVersion cpeVersion = new DependencyVersion(cpe.getVersion());
+        boolean found = false;
+        for (Identifier identifier : dependency.getSoftwareIdentifiers()) {
+            if (identifier instanceof PurlIdentifier && !identifier.getValue().startsWith("pkg:generic/")) {
+                final Matcher matcher = FINAL_VERSION.matcher(StringUtils.defaultString(((PurlIdentifier) identifier).getVersion()));
+                if (!matcher.matches()) {
+                    return false;
+                }
+                found |= cpeVersion.equals(new DependencyVersion(matcher.group(1)));
+            }
+        }
+        return found;
     }
 
     /**

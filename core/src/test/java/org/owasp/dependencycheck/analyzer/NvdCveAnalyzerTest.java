@@ -34,6 +34,11 @@ import org.owasp.dependencycheck.dependency.Vulnerability;
 import org.owasp.dependencycheck.dependency.VulnerableSoftware;
 import org.owasp.dependencycheck.dependency.VulnerableSoftwareBuilder;
 import org.owasp.dependencycheck.dependency.naming.CpeIdentifier;
+import org.owasp.dependencycheck.dependency.naming.PurlIdentifier;
+import org.owasp.dependencycheck.xml.suppression.PropertyType;
+import org.owasp.dependencycheck.xml.suppression.SuppressionRule;
+import us.springett.parsers.cpe.Cpe;
+import us.springett.parsers.cpe.CpeBuilder;
 import us.springett.parsers.cpe.exceptions.CpeValidationException;
 import us.springett.parsers.cpe.values.Part;
 
@@ -42,11 +47,15 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 /**
  * Pins down how the analyzer filters the CVEs of a matched CPE by the target
- * software of their vulnerable software entries.
+ * software of their vulnerable software entries, and when a dependency is known
+ * to be a final version.
  */
 @ExtendWith(MockitoExtension.class)
 class NvdCveAnalyzerTest {
@@ -60,7 +69,7 @@ class NvdCveAnalyzerTest {
 
     @BeforeEach
     void setUp() {
-        when(engine.getDatabase()).thenReturn(cveDB);
+        lenient().when(engine.getDatabase()).thenReturn(cveDB);
     }
 
     @Nested
@@ -134,13 +143,115 @@ class NvdCveAnalyzerTest {
         }
     }
 
+    @Nested
+    class FinalVersions {
+
+        /**
+         * Package type, version of the package, version and update of the CPE.
+         */
+        @ParameterizedTest
+        @CsvSource({
+                "maven, 11.0.0, 11.0.0, *, true",
+                "maven, 1.4, 1.4, *, true",
+                "maven, 4.1.70.Final, 4.1.70, *, true",
+                "maven, 3.10-FINAL, 3.10, *, true",
+                "maven, 2.0.2.GA, 2.0.2, *, true",
+                "npm, 4.17.21, 4.17.21, *, true",
+                "golang, v1.9.0, 1.9.0, *, true",
+                // a pre-release, or not sure
+                "maven, 11.0.0-M24, 11.0.0, *, false",
+                "maven, 1.3.0-alpha10, 1.3.0, *, false",
+                "maven, 1.0.0-SNAPSHOT, 1.0.0, *, false",
+                "maven, 1.0.0-preview, 1.0.0, *, false",
+                "maven, 4.3.4.RELEASE, 4.3.4, *, false",
+                "maven, 31.1-jre, 31.1, *, false",
+                "maven, 2.12.0.SP1, 2.12.0, *, false",
+                "maven, 20231013, 20231013, *, false",
+                "npm, 1.0.0-beta.1, 1.0.0, *, false",
+                "pypi, 1.0.0rc1, 1.0.0, *, false",
+                "golang, v2.0.0+incompatible, 2.0.0, *, false",
+                "deb, 9.6-p1, 9.6, *, false",
+                // no version, or only the file version of a DLL
+                "maven, , 1.0.0, *, false",
+                "generic, 5.0.0.0, 5.0.0.0, *, false",
+                // the CPE is for another version, or already has an update value
+                "maven, 2.0.0, 1.0.0, *, false",
+                "maven, 1.0.0, 1.0.0, m1, false",
+                "maven, 1.0.0, 1.0.0, -, false"
+        })
+        void testIsFinalVersion(String type, String version, String cpeVersion, String update, boolean expected) throws Exception {
+            final Dependency dependency = dependency(type, version);
+            assertEquals(expected, NvdCveAnalyzer.isFinalVersion(dependency, cpe(cpeVersion, update)));
+        }
+
+        @Test
+        void testEveryPackageMustHaveAFinalVersion() throws Exception {
+            final Dependency dependency = dependency("maven", "1.0.0");
+            assertTrue(NvdCveAnalyzer.isFinalVersion(dependency, cpe("1.0.0", "*")));
+            dependency.addSoftwareIdentifier(new PurlIdentifier("maven", "group", "other", "1.0.0-M1", Confidence.HIGHEST));
+            assertFalse(NvdCveAnalyzer.isFinalVersion(dependency, cpe("1.0.0", "*")));
+        }
+
+        @Test
+        void testWithoutPackageDataTheVersionIsNotFinal() throws Exception {
+            assertFalse(NvdCveAnalyzer.isFinalVersion(new Dependency(true), cpe("1.0.0", "*")));
+        }
+
+        /**
+         * The CPE in the report stays the same, so suppression rules still match.
+         */
+        @Test
+        void testFinalVersionDoesNotChangeTheCpe() throws Exception {
+            final Cpe cpe = cpe("1.0.0", "*");
+            when(cveDB.getVulnerabilities(cpe, true)).thenReturn(List.of(vulnerability("CVE-0000-0001", "*")));
+            final Dependency dependency = dependency("maven", "1.0.0");
+            dependency.addVulnerableSoftwareIdentifier(new CpeIdentifier(cpe, Confidence.HIGHEST));
+            new NvdCveAnalyzer().analyzeDependency(dependency, engine);
+            assertEquals(List.of("CVE-0000-0001"), names(dependency));
+            assertEquals("cpe:2.3:a:vendor:product:1.0.0:*:*:*:*:*:*:*",
+                    dependency.getVulnerableSoftwareIdentifiers().iterator().next().getValue());
+
+            final SuppressionRule rule = new SuppressionRule();
+            rule.addCpe(PropertyType.regex("cpe:/a:vendor:product:1\\.0\\.0"));
+            rule.process(dependency);
+            assertEquals(0, dependency.getVulnerableSoftwareIdentifiersCount());
+        }
+
+        /**
+         * The findings of a suppressed CPE are looked up in the same way.
+         */
+        @Test
+        void testFinalVersionWithSuppressedCpe() throws Exception {
+            final Cpe cpe = cpe("1.0.0", "*");
+            lenient().when(cveDB.getVulnerabilities(cpe, false))
+                    .thenReturn(List.of(vulnerability("CVE-0000-0001", "*"), vulnerability("CVE-0000-0002", "*")));
+            lenient().when(cveDB.getVulnerabilities(cpe, true)).thenReturn(List.of(vulnerability("CVE-0000-0001", "*")));
+            final Dependency dependency = dependency("maven", "1.0.0");
+            dependency.addSuppressedIdentifier(new CpeIdentifier(cpe, Confidence.HIGHEST));
+            new NvdCveAnalyzer().analyzeDependency(dependency, engine);
+            assertEquals(List.of(), names(dependency));
+            assertEquals(List.of("CVE-0000-0001"), dependency.getSuppressedVulnerabilities().stream()
+                    .map(Vulnerability::getName).collect(Collectors.toList()));
+        }
+
+        private Dependency dependency(String type, String version) throws Exception {
+            final Dependency dependency = new Dependency(true);
+            dependency.addSoftwareIdentifier(new PurlIdentifier(type, "group", "product", version, Confidence.HIGHEST));
+            return dependency;
+        }
+
+        private Cpe cpe(String version, String update) throws Exception {
+            return new CpeBuilder().part(Part.APPLICATION).vendor("vendor").product("product").version(version).update(update).build();
+        }
+    }
+
     private Dependency analyze(String ecosystem, Vulnerability... vulnerabilities) throws Exception {
         return analyze(ecosystem, new ArrayList<>(List.of(vulnerabilities)));
     }
 
     private Dependency analyze(String ecosystem, List<Vulnerability> vulnerabilities) throws Exception {
         final CpeIdentifier identifier = new CpeIdentifier("vendor", "product", "1.0", Confidence.HIGHEST);
-        when(cveDB.getVulnerabilities(identifier.getCpe())).thenReturn(vulnerabilities);
+        when(cveDB.getVulnerabilities(identifier.getCpe(), false)).thenReturn(vulnerabilities);
         final Dependency dependency = new Dependency(true);
         dependency.setEcosystem(ecosystem);
         dependency.addVulnerableSoftwareIdentifier(identifier);

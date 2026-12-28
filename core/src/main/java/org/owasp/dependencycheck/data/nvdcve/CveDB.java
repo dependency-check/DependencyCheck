@@ -34,6 +34,7 @@ import io.github.jeremylong.openvulnerability.client.nvd.Reference;
 import io.github.jeremylong.openvulnerability.client.nvd.ValueMappable;
 import io.github.jeremylong.openvulnerability.client.nvd.Weakness;
 import org.apache.commons.collections4.map.ReferenceMap;
+import org.apache.commons.lang3.StringUtils;
 import org.owasp.dependencycheck.analyzer.exception.LambdaExceptionWrapper;
 import org.owasp.dependencycheck.analyzer.exception.UnexpectedAnalysisException;
 import org.owasp.dependencycheck.data.update.cpe.CpeEcosystemCache;
@@ -41,6 +42,7 @@ import org.owasp.dependencycheck.data.update.cpe.CpePlus;
 import org.owasp.dependencycheck.dependency.Vulnerability;
 import org.owasp.dependencycheck.dependency.VulnerableSoftware;
 import org.owasp.dependencycheck.dependency.VulnerableSoftwareBuilder;
+import org.owasp.dependencycheck.utils.DependencyVersion;
 import org.owasp.dependencycheck.utils.InvalidSettingException;
 import org.owasp.dependencycheck.utils.Pair;
 import org.owasp.dependencycheck.utils.Settings;
@@ -51,6 +53,7 @@ import us.springett.parsers.cpe.CpeBuilder;
 import us.springett.parsers.cpe.CpeParser;
 import us.springett.parsers.cpe.exceptions.CpeParsingException;
 import us.springett.parsers.cpe.exceptions.CpeValidationException;
+import us.springett.parsers.cpe.values.LogicalValue;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.io.IOException;
@@ -540,8 +543,23 @@ public final class CveDB implements AutoCloseable {
      * @throws DatabaseException thrown if there is an exception retrieving data
      */
     public List<Vulnerability> getVulnerabilities(Cpe cpe) throws DatabaseException {
-        String cpe23fs = cpe.toCpe23FS();
-        final List<Vulnerability> cachedVulnerabilities = vulnerabilitiesForCpeCache.get(cpe23fs);
+        return getVulnerabilities(cpe, false);
+    }
+
+    /**
+     * Retrieves the vulnerabilities associated with the specified CPE.
+     *
+     * @param cpe the CPE to retrieve vulnerabilities for
+     * @param finalVersion <code>true</code> if the CPE is known to be for a
+     * final version; entries for exactly one pre-release are then not a match,
+     * unless the vulnerability also names the final version or a later one
+     * @return a list of Vulnerabilities
+     * @throws DatabaseException thrown if there is an exception retrieving data
+     */
+    public List<Vulnerability> getVulnerabilities(Cpe cpe, boolean finalVersion) throws DatabaseException {
+        final String cpe23fs = cpe.toCpe23FS();
+        final String cacheKey = finalVersion ? cpe23fs + " (final)" : cpe23fs;
+        final List<Vulnerability> cachedVulnerabilities = vulnerabilitiesForCpeCache.get(cacheKey);
         if (cachedVulnerabilities != null) {
             LOGGER.debug("Cache hit for {}", cpe23fs);
             return Collections.unmodifiableList(cachedVulnerabilities);
@@ -564,7 +582,7 @@ public final class CveDB implements AutoCloseable {
                         currentCVE = cveId;
                     }
                     if (!vulnSoftware.isEmpty() && !currentCVE.equals(cveId)) { //check for match and add
-                        final VulnerableSoftware matchedCPE = getMatchingSoftware(cpe, vulnSoftware);
+                        final VulnerableSoftware matchedCPE = getMatchingSoftware(cpe, vulnSoftware, finalVersion);
                         if (matchedCPE != null) {
                             final Vulnerability v = getVulnerability(currentCVE, conn);
                             if (v != null) {
@@ -595,7 +613,7 @@ public final class CveDB implements AutoCloseable {
                 }
 
                 //remember to process the last set of CVE/CPE entries
-                final VulnerableSoftware matchedCPE = getMatchingSoftware(cpe, vulnSoftware);
+                final VulnerableSoftware matchedCPE = getMatchingSoftware(cpe, vulnSoftware, finalVersion);
                 if (matchedCPE != null) {
                     final Vulnerability v = getVulnerability(currentCVE, conn);
                     if (v != null) {
@@ -608,7 +626,7 @@ public final class CveDB implements AutoCloseable {
         } catch (SQLException ex) {
             throw new DatabaseException("Exception retrieving vulnerability for " + cpe23fs, ex);
         }
-        vulnerabilitiesForCpeCache.put(cpe23fs, vulnerabilities);
+        vulnerabilitiesForCpeCache.put(cacheKey, vulnerabilities);
         return vulnerabilities;
     }
 
@@ -1724,9 +1742,24 @@ public final class CveDB implements AutoCloseable {
      * @return the matching software
      */
     VulnerableSoftware getMatchingSoftware(Cpe cpe, Set<VulnerableSoftware> vulnerableSoftware) {
+        return getMatchingSoftware(cpe, vulnerableSoftware, false);
+    }
+
+    /**
+     * Determines if the given CPE matches one of the vulnerable software
+     * entries of a vulnerability.
+     *
+     * @param cpe the CPE for the given dependency
+     * @param vulnerableSoftware a set of the vulnerable software
+     * @param finalVersion <code>true</code> if the CPE is known to be for a
+     * final version; entries for exactly one pre-release are then not a match,
+     * unless the vulnerability also names the final version or a later one
+     * @return the matching software
+     */
+    VulnerableSoftware getMatchingSoftware(Cpe cpe, Set<VulnerableSoftware> vulnerableSoftware, boolean finalVersion) {
         VulnerableSoftware matched = null;
         for (VulnerableSoftware vs : vulnerableSoftware) {
-            if (vs.matches(cpe)) {
+            if (vs.matches(cpe) && !(finalVersion && isPreReleaseWithoutLaterVersion(vs, vulnerableSoftware))) {
                 if (matched == null) {
                     matched = vs;
                 } else {
@@ -1737,6 +1770,52 @@ public final class CveDB implements AutoCloseable {
             }
         }
         return matched;
+    }
+
+    /**
+     * Determines if the entry is for exactly one pre-release, and the
+     * vulnerability names neither the final version nor a later version. If a
+     * later version is named, the final version is between two vulnerable
+     * versions and the entry stays a match. The version can be written in
+     * another way, for example <code>1.9.0:rc1</code> and <code>1.9</code>.
+     *
+     * @param entry the entry to check
+     * @param vulnerableSoftware all entries of the same vulnerability
+     * @return <code>true</code> if the entry is for exactly one pre-release,
+     * and neither the final version nor a later version is named
+     */
+    private static boolean isPreReleaseWithoutLaterVersion(VulnerableSoftware entry, Set<VulnerableSoftware> vulnerableSoftware) {
+        if (!entry.isExactPreRelease()) {
+            return false;
+        }
+        final DependencyVersion version = new DependencyVersion(entry.getVersion());
+        return vulnerableSoftware.stream()
+                .filter(VulnerableSoftware::isVulnerable)
+                .noneMatch(vs -> namesFinalOrLaterVersion(vs, version));
+    }
+
+    /**
+     * Determines if the entry names the given version without a pre-release,
+     * or a later version. A range does this if it ends at (including) or above
+     * the given version, or if it has no end.
+     *
+     * @param vs the entry to check
+     * @param version the version of a pre-release entry
+     * @return <code>true</code> if the final version or a later version is
+     * named
+     */
+    private static boolean namesFinalOrLaterVersion(VulnerableSoftware vs, DependencyVersion version) {
+        final boolean endIncluded = StringUtils.isNotEmpty(vs.getVersionEndIncluding());
+        if (endIncluded || StringUtils.isNotEmpty(vs.getVersionEndExcluding())) {
+            final DependencyVersion end = new DependencyVersion(endIncluded ? vs.getVersionEndIncluding() : vs.getVersionEndExcluding());
+            return version.equals(end) ? endIncluded : end.compareTo(version) > 0;
+        }
+        if (LogicalValue.ANY.getAbbreviation().equals(vs.getVersion())) {
+            // all versions, or a range without an end
+            return true;
+        }
+        final DependencyVersion other = new DependencyVersion(vs.getVersion());
+        return version.equals(other) ? !vs.isExactPreRelease() : other.compareTo(version) > 0;
     }
 
     /**
