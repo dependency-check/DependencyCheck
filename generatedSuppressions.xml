@@ -2419,3 +2419,10 @@
     <packageUrl regex="true">^pkg:pypi/triton@.*$</packageUrl>
     <cpe regex="true">cpe:/a:triton_project:triton(:.*)?$</cpe>
 </suppress>
+<suppress base="true">
+    <notes><![CDATA[
+    FP per issue #9036: the Lexik Symfony bundle depends on lcobucci/jwt, the library identified by this CPE.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:composer/lexik/jwt-authentication-bundle@.*$</packageUrl>
+    <cpe regex="true">cpe:/a:jwt_project:jwt(:.*)?$</cpe>
+</suppress>
