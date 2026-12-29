@@ -76,6 +76,24 @@ class DependencyVersionTest extends BaseTest {
     }
 
     /**
+     * Test of zero-padded segment equality and comparison, of class DependencyVersion.
+     */
+    @Test
+    void testZeroPaddedSegmentsEqualityAndComparison() {
+        DependencyVersion v25 = new DependencyVersion("2.5");
+        DependencyVersion v250 = new DependencyVersion("2.5.0");
+        DependencyVersion v2500 = new DependencyVersion("2.5.00");
+
+        assertEquals(0, v25.compareTo(v250));
+        assertEquals(0, v250.compareTo(v2500));
+        assertEquals(0, v25.compareTo(v2500));
+
+        DependencyVersion snap = new DependencyVersion("1.3.0-SNAPSHOT");
+        DependencyVersion release = new DependencyVersion("1.3.0");
+        assertFalse(snap.equals(release));
+    }
+
+    /**
      * Test of parseVersion method, of class DependencyVersion.
      */
     @Test
