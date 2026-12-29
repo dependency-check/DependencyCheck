@@ -2417,4 +2417,12 @@
     <packageUrl regex="true">^pkg:maven/org\.springframework\.boot/spring-boot-loader-tools@.*$</packageUrl>
     <cpe regex="true">cpe:/a:vmware:spring_tools(:.*)?$</cpe>
 </suppress>
+<suppress base="true">
+    <notes><![CDATA[
+    FP per issue #9033: PyPI's Triton compiler is unrelated to the Triton Minecraft plugin.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:pypi/triton@.*$</packageUrl>
+    <cpe regex="true">cpe:/a:triton_project:triton(:.*)?$</cpe>
+</suppress>
+
 </suppressions>
