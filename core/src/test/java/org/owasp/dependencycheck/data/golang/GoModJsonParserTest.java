@@ -815,8 +815,61 @@ class GoModJsonParserTest {
 
         assertEquals(2, modules.size());
         final Dependency parent = new Dependency(new File("go.mod"), true);
-        assertEquals("golang.org/x/mod:0.8.0", modules.get(0).toDependency(parent).getDisplayFileName());
+        assertEquals("golang.org/x/mod:0.9.0", modules.get(0).toDependency(parent).getDisplayFileName());
         assertEquals("golang.org/x/sys:0.5.0", modules.get(1).toDependency(parent).getDisplayFileName());
+    }
+
+    @Test
+    void testModuleReplacedByOtherVersion() throws Exception {
+        final String output = "{\n"
+                + "  \"Path\": \"github.com/gogo/protobuf\",\n"
+                + "  \"Version\": \"v1.3.1\",\n"
+                + "  \"Replace\": {\n"
+                + "    \"Path\": \"github.com/gogo/protobuf\",\n"
+                + "    \"Version\": \"v1.3.2\",\n"
+                + "    \"GoVersion\": \"1.15\"\n"
+                + "  },\n"
+                + "  \"GoVersion\": \"1.15\"\n"
+                + "}\n";
+        final List<GoModDependency> modules = GoModJsonParser.process(new ByteArrayInputStream(output.getBytes(UTF_8)));
+
+        assertEquals(1, modules.size());
+        assertEquals("github.com/gogo/protobuf: 1.3.2", modules.get(0).toString());
+    }
+
+    @Test
+    void testModuleReplacedByFork() throws Exception {
+        final String output = "{\n"
+                + "  \"Path\": \"github.com/dgrijalva/jwt-go\",\n"
+                + "  \"Version\": \"v3.2.0+incompatible\",\n"
+                + "  \"Replace\": {\n"
+                + "    \"Path\": \"github.com/golang-jwt/jwt\",\n"
+                + "    \"Version\": \"v3.2.1+incompatible\"\n"
+                + "  }\n"
+                + "}\n";
+        final List<GoModDependency> modules = GoModJsonParser.process(new ByteArrayInputStream(output.getBytes(UTF_8)));
+
+        assertEquals(1, modules.size());
+        assertEquals("github.com/dgrijalva/jwt-go: 3.2.0+incompatible", modules.get(0).toString());
+    }
+
+    @Test
+    void testModuleReplacedByLocalDirectory() throws Exception {
+        final String output = "{\n"
+                + "  \"Path\": \"github.com/pkg/errors\",\n"
+                + "  \"Version\": \"v0.9.1\",\n"
+                + "  \"Replace\": {\n"
+                + "    \"Path\": \"./errors\",\n"
+                + "    \"Dir\": \"/src/errors\",\n"
+                + "    \"GoMod\": \"/src/errors/go.mod\"\n"
+                + "  },\n"
+                + "  \"Dir\": \"/src/errors\",\n"
+                + "  \"GoMod\": \"/src/errors/go.mod\"\n"
+                + "}\n";
+        final List<GoModDependency> modules = GoModJsonParser.process(new ByteArrayInputStream(output.getBytes(UTF_8)));
+
+        assertEquals(1, modules.size());
+        assertEquals("github.com/pkg/errors: 0.9.1", modules.get(0).toString());
     }
 
     @ParameterizedTest

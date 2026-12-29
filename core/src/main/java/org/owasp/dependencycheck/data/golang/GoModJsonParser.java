@@ -74,7 +74,10 @@ public final class GoModJsonParser {
                 if (path == null || (module.has("Dir") && dir == null)) {
                     throw new AnalysisException("Expected a string Path and optional string Dir in `go list -json -m all` output");
                 }
-                String version = module.path("Version").textValue();
+                // Go builds the replacement; forks and local directories are still reported as the required module
+                final JsonNode replacement = module.path("Replace");
+                final boolean sameModule = path.equals(replacement.path("Path").textValue());
+                String version = (sameModule ? replacement : module).path("Version").textValue();
                 if (version != null && version.startsWith("v")) {
                     version = version.substring(1);
                 }
