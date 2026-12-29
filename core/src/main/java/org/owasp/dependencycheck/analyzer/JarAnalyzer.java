@@ -272,7 +272,7 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
      * otherwise false.
      */
     private boolean isExcludedJar(File path) {
-        final String fileName = path.getName().toLowerCase();
+        final String fileName = path.getName().toLowerCase(Locale.ROOT);
         return EXCLUDE_JARS.stream().anyMatch(fileName::endsWith);
     }
     //</editor-fold>
@@ -300,7 +300,7 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
     @Override
     public void analyzeDependency(Dependency dependency, Engine engine) throws AnalysisException {
         final List<ClassNameInformation> classNames = collectClassNames(dependency);
-        final String fileName = dependency.getFileName().toLowerCase();
+        final String fileName = dependency.getFileName().toLowerCase(Locale.ROOT);
         if ((classNames.isEmpty()
                 && (fileName.endsWith("-sources.jar")
                 || fileName.endsWith("-javadoc.jar")
@@ -533,9 +533,9 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
         final Enumeration<JarEntry> entries = jar.entries();
         while (entries.hasMoreElements()) {
             final JarEntry entry = entries.nextElement();
-            final String entryName = new File(entry.getName()).getName().toLowerCase();
+            final String entryName = new File(entry.getName()).getName().toLowerCase(Locale.ROOT);
             if (!entry.isDirectory() && "pom.xml".equals(entryName)
-                    && entry.getName().toUpperCase().startsWith("META-INF")) {
+                    && entry.getName().toUpperCase(Locale.ROOT).startsWith("META-INF")) {
                 pomEntries.add(entry.getName());
             }
         }
@@ -818,10 +818,10 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
         try (JarFile jar = new JarFile(dependency.getActualFilePath(), false)) {
             final Manifest manifest = jar.getManifest();
             if (manifest == null) {
-                if (!dependency.getFileName().toLowerCase().endsWith("-sources.jar")
-                        && !dependency.getFileName().toLowerCase().endsWith("-javadoc.jar")
-                        && !dependency.getFileName().toLowerCase().endsWith("-src.jar")
-                        && !dependency.getFileName().toLowerCase().endsWith("-doc.jar")) {
+                if (!dependency.getFileName().toLowerCase(Locale.ROOT).endsWith("-sources.jar")
+                        && !dependency.getFileName().toLowerCase(Locale.ROOT).endsWith("-javadoc.jar")
+                        && !dependency.getFileName().toLowerCase(Locale.ROOT).endsWith("-src.jar")
+                        && !dependency.getFileName().toLowerCase(Locale.ROOT).endsWith("-doc.jar")) {
                     LOGGER.debug("Jar file '{}' does not contain a manifest.", dependency.getFileName());
                 }
                 return false;
@@ -861,7 +861,7 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
                     foundSomething = true;
                     dependency.addEvidence(EvidenceType.VERSION, source, key, value, Confidence.HIGH);
                 } else {
-                    key = key.toLowerCase();
+                    key = key.toLowerCase(Locale.ROOT);
                     if (!IGNORE_KEYS.contains(key)
                             && !key.endsWith("jdk")
                             && !key.contains("lastmodified")
@@ -1033,7 +1033,7 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
             final Enumeration<JarEntry> entries = jar.entries();
             while (entries.hasMoreElements()) {
                 final JarEntry entry = entries.nextElement();
-                final String name = entry.getName().toLowerCase();
+                final String name = entry.getName().toLowerCase(Locale.ROOT);
                 //no longer stripping "|com\\.sun" - there are some com.sun jar files with CVEs.
                 if (name.endsWith(".class") && !name.matches("^javax?\\..*$")) {
                     final ClassNameInformation className = new ClassNameInformation(name.substring(0, name.length() - 6));
@@ -1241,7 +1241,7 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
         ClassNameInformation(String className) {
             name = className;
             if (name.contains("/")) {
-                final String[] tmp = StringUtils.split(className.toLowerCase(), '/');
+                final String[] tmp = StringUtils.split(className.toLowerCase(Locale.ROOT), '/');
                 int start = 0;
                 int end = 3;
                 if ("com".equals(tmp[0]) || "org".equals(tmp[0])) {

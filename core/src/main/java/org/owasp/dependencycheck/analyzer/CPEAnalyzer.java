@@ -28,6 +28,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -686,9 +687,9 @@ public class CPEAnalyzer extends AbstractAnalyzer {
             return false;
         }
         // Check if we have an exact match
-        final String textLC = text.toLowerCase();
+        final String textLC = text.toLowerCase(Locale.ROOT);
         for (Evidence e : evidence) {
-            if (e.getValue().toLowerCase().equals(textLC)) {
+            if (e.getValue().toLowerCase(Locale.ROOT).equals(textLC)) {
                 return true;
             }
         }
@@ -729,10 +730,10 @@ public class CPEAnalyzer extends AbstractAnalyzer {
 
         // Prepare the evidence values, e.g. remove the characters we used for splitting
         final List<String> evidenceValues = new ArrayList<>(evidence.size());
-        evidence.forEach((e) -> evidenceValues.add(e.getValue().toLowerCase().replaceAll("[\\s_-]+", "")));
+        evidence.forEach((e) -> evidenceValues.add(e.getValue().toLowerCase(Locale.ROOT).replaceAll("[\\s_-]+", "")));
 
         for (String word : list) {
-            word = word.toLowerCase();
+            word = word.toLowerCase(Locale.ROOT);
             boolean found = false;
             for (String e : evidenceValues) {
                 if (e.contains(word)) {

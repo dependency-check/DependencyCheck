@@ -38,6 +38,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Comparator;
+import java.util.Locale;
 
 /**
  * A utility to parse command line arguments for the DependencyCheck.
@@ -267,7 +268,7 @@ public final class CliParser {
             File f = new File(path);
             final String[] formats = this.getReportFormat();
             if ("o".equalsIgnoreCase(argumentName.substring(0, 1)) && formats.length == 1 && !"ALL".equalsIgnoreCase(formats[0])) {
-                final String checkPath = path.toLowerCase();
+                final String checkPath = path.toLowerCase(Locale.ROOT);
                 if (checkPath.endsWith(".html") || checkPath.endsWith(".xml") || checkPath.endsWith(".htm")
                         || checkPath.endsWith(".csv") || checkPath.endsWith(".json")) {
                     if (f.getParentFile() == null) {
@@ -752,8 +753,8 @@ public final class CliParser {
      */
     public String getStringArgument(String option, String key) {
         if (line != null && line.hasOption(option)) {
-            if (key != null && (option.toLowerCase().endsWith("password")
-                    || option.toLowerCase().endsWith("pass"))) {
+            if (key != null && (option.toLowerCase(Locale.ROOT).endsWith("password")
+                    || option.toLowerCase(Locale.ROOT).endsWith("pass"))) {
                 LOGGER.warn("{} used on the command line, consider moving the password "
                         + "to a properties file using the key `{}` and using the "
                         + "--propertyfile argument instead", option, key);

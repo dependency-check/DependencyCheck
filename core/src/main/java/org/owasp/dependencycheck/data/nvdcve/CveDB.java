@@ -69,6 +69,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.MissingResourceException;
 import java.util.Optional;
@@ -979,7 +980,7 @@ public final class CveDB implements AutoCloseable {
         clearCache();
         final String cveId = cve.getCve().getId();
         try {
-            if (cve.getCve().getVulnStatus() != null && cve.getCve().getVulnStatus().toUpperCase().startsWith("REJECT")) {
+            if (cve.getCve().getVulnStatus() != null && cve.getCve().getVulnStatus().toUpperCase(Locale.ROOT).startsWith("REJECT")) {
                 deleteVulnerability(cveId);
             } else {
                 if (cveItemConverter.testCveCpeStartWithFilter(cve)) {
@@ -1463,7 +1464,7 @@ public final class CveDB implements AutoCloseable {
                     insertReference.setInt(1, vulnerabilityId);
                     String name = null;
                     if (r.getTags() != null) {
-                        name = r.getTags().stream().sorted().collect(Collectors.joining(",")).toUpperCase().replaceAll("\\s", "_");
+                        name = r.getTags().stream().sorted().collect(Collectors.joining(",")).toUpperCase(Locale.ROOT).replaceAll("\\s", "_");
                     }
                     if (name != null) {
                         insertReference.setString(2, name);

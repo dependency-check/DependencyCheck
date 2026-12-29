@@ -51,6 +51,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -127,10 +128,10 @@ public class NexusV3Search implements NexusSearch {
         LOGGER.debug("Search with continuation token {}", continuationToken);
         if (continuationToken == null) {
             url = new URL(rootURL, String.format("v1/search/?sha1=%s",
-                    sha1.toLowerCase()));
+                    sha1.toLowerCase(Locale.ROOT)));
         } else {
             url = new URL(rootURL, String.format("v1/search/?sha1=%s&continuationToken=%s",
-                    sha1.toLowerCase(), continuationToken));
+                    sha1.toLowerCase(Locale.ROOT), continuationToken));
         }
 
         LOGGER.debug("Searching Nexus url {}", url);

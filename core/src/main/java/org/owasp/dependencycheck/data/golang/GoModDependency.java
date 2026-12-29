@@ -36,6 +36,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.owasp.dependencycheck.analyzer.GolangModAnalyzer.DEPENDENCY_ECOSYSTEM;
@@ -193,7 +194,7 @@ public class GoModDependency {
         final File[] files = file.listFiles();
         if (files != null) {
             for (File f : files) {
-                if (LICENSE_FILES.contains(f.getName().toUpperCase())) {
+                if (LICENSE_FILES.contains(f.getName().toUpperCase(Locale.ROOT))) {
                     try {
                         final String license = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
                         dependency.setLicense(license);

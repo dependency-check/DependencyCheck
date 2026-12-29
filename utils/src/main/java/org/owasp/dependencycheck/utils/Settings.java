@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -1289,7 +1290,7 @@ public final class Settings {
             jarPath = Settings.class.getProtectionDomain().getCodeSource().getLocation().getPath();
         }
         final File path = new File(URLDecoder.decode(jarPath, StandardCharsets.UTF_8));
-        if (path.getName().toLowerCase().endsWith(".jar")) {
+        if (path.getName().toLowerCase(Locale.ROOT).endsWith(".jar")) {
             return path.getParentFile();
         } else {
             return new File(".");

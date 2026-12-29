@@ -56,6 +56,7 @@ import java.net.URI;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -412,7 +413,7 @@ public class OssIndexAnalyzer extends AbstractAnalyzer {
                     if (tmp != null) {
                         availabilityImpact = CvssV2Data.CiaType.fromValue(tmp);
                     }
-                    final String severity = Cvss2Severity.of((float) cvssScore).name().toUpperCase();
+                    final String severity = Cvss2Severity.of((float) cvssScore).name().toUpperCase(Locale.ROOT);
                     final CvssV2Data cvssData = new CvssV2Data(CvssV2Data.Version._2_0, source.getCvssVector(), accessVector,
                             accessComplexity, authentication, confidentialityImpact,
                             integrityImpact, availabilityImpact, cvssScore,

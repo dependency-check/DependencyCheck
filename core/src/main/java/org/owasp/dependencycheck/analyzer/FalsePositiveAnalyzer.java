@@ -24,6 +24,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.ListIterator;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -261,28 +262,28 @@ public class FalsePositiveAnalyzer extends AbstractAnalyzer {
                         || ("tcp".equals(cpe.getVendor()) && "tcp".equals(cpe.getProduct()))
                         || ("ssh".equals(cpe.getVendor()) && "ssh".equals(cpe.getProduct()))
                         || ("lookup".equals(cpe.getVendor()) && "lookup".equals(cpe.getProduct())))
-                        && (dependency.getFileName().toLowerCase().endsWith(".jar")
-                        || dependency.getFileName().toLowerCase().endsWith("pom.xml")
-                        || dependency.getFileName().toLowerCase().endsWith(".dll")
-                        || dependency.getFileName().toLowerCase().endsWith(".exe")
-                        || dependency.getFileName().toLowerCase().endsWith(".nuspec")
-                        || dependency.getFileName().toLowerCase().endsWith(".zip")
-                        || dependency.getFileName().toLowerCase().endsWith(".sar")
-                        || dependency.getFileName().toLowerCase().endsWith(".apk")
-                        || dependency.getFileName().toLowerCase().endsWith(".tar")
-                        || dependency.getFileName().toLowerCase().endsWith(".gz")
-                        || dependency.getFileName().toLowerCase().endsWith(".tgz")
-                        || dependency.getFileName().toLowerCase().endsWith(".rpm")
-                        || dependency.getFileName().toLowerCase().endsWith(".ear")
-                        || dependency.getFileName().toLowerCase().endsWith(".war"))) {
+                        && (dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".jar")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith("pom.xml")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".dll")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".exe")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".nuspec")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".zip")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".sar")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".apk")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".tar")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".gz")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".tgz")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".rpm")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".ear")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".war"))) {
                     toRemove.add(i);
                 } else if ((("jquery".equals(cpe.getVendor()) && "jquery".equals(cpe.getProduct()))
                         || ("prototypejs".equals(cpe.getVendor()) && "prototype".equals(cpe.getProduct()))
                         || ("yahoo".equals(cpe.getVendor()) && "yui".equals(cpe.getProduct())))
-                        && (dependency.getFileName().toLowerCase().endsWith(".jar")
-                        || dependency.getFileName().toLowerCase().endsWith("pom.xml")
-                        || dependency.getFileName().toLowerCase().endsWith(".dll")
-                        || dependency.getFileName().toLowerCase().endsWith(".exe"))) {
+                        && (dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".jar")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith("pom.xml")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".dll")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".exe"))) {
                     toRemove.add(i);
                 } else if ((("microsoft".equals(cpe.getVendor()) && "excel".equals(cpe.getProduct()))
                         || ("microsoft".equals(cpe.getVendor()) && "word".equals(cpe.getProduct()))
@@ -290,13 +291,13 @@ public class FalsePositiveAnalyzer extends AbstractAnalyzer {
                         || ("microsoft".equals(cpe.getVendor()) && "powerpoint".equals(cpe.getProduct()))
                         || ("microsoft".equals(cpe.getVendor()) && "office".equals(cpe.getProduct()))
                         || ("core_ftp".equals(cpe.getVendor()) && "core_ftp".equals(cpe.getProduct())))
-                        && (dependency.getFileName().toLowerCase().endsWith(".jar")
-                        || dependency.getFileName().toLowerCase().endsWith(".ear")
-                        || dependency.getFileName().toLowerCase().endsWith(".war")
-                        || dependency.getFileName().toLowerCase().endsWith("pom.xml"))) {
+                        && (dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".jar")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".ear")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith(".war")
+                        || dependency.getFileName().toLowerCase(Locale.ROOT).endsWith("pom.xml"))) {
                     toRemove.add(i);
                 } else if (("apache".equals(cpe.getVendor()) && "maven".equals(cpe.getProduct()))
-                        && !dependency.getFileName().toLowerCase().matches("maven-core-[\\d.]+\\.jar")) {
+                        && !dependency.getFileName().toLowerCase(Locale.ROOT).matches("maven-core-[\\d.]+\\.jar")) {
                     toRemove.add(i);
                 } else if (("m-core".equals(cpe.getVendor()) && "m-core".equals(cpe.getProduct()))) {
                     boolean found = false;
@@ -318,13 +319,13 @@ public class FalsePositiveAnalyzer extends AbstractAnalyzer {
                         toRemove.add(i);
                     }
                 } else if (("jboss".equals(cpe.getVendor()) && "jboss".equals(cpe.getProduct()))
-                        && !dependency.getFileName().toLowerCase().matches("jboss-?[\\d.-]+(GA)?\\.jar")) {
+                        && !dependency.getFileName().toLowerCase(Locale.ROOT).matches("jboss-?[\\d.-]+(GA)?\\.jar")) {
                     toRemove.add(i);
                 } else if ("java-websocket_project".equals(cpe.getVendor())
                         && "java-websocket".equals(cpe.getProduct())) {
                     boolean found = false;
                     for (Identifier si : dependency.getSoftwareIdentifiers()) {
-                        if (si.getValue().toLowerCase().contains("org.java-websocket/java-websocket")) {
+                        if (si.getValue().toLowerCase(Locale.ROOT).contains("org.java-websocket/java-websocket")) {
                             found = true;
                             break;
                         }

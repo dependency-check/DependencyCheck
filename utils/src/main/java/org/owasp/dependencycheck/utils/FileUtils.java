@@ -35,6 +35,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -74,7 +75,7 @@ public final class FileUtils {
     @Nullable
     public static String getFileExtension(@NonNull String fileName) {
         final String fileExt = FilenameUtils.getExtension(fileName);
-        return StringUtils.isNoneEmpty(fileExt) ? StringUtils.lowerCase(fileExt) : null;
+        return StringUtils.isNoneEmpty(fileExt) ? StringUtils.lowerCase(fileExt, Locale.ROOT) : null;
     }
 
     /**

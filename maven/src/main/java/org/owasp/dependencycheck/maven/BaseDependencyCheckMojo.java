@@ -2913,7 +2913,7 @@ public abstract class BaseDependencyCheckMojo extends AbstractMojo implements Ma
         final Set<String> selectedFormats = formats == null || formats.length == 0 ? new HashSet<>() : new HashSet<>(Arrays.asList(formats));
         selectedFormats.forEach((s) -> {
             try {
-                ReportGenerator.Format.valueOf(s.toUpperCase());
+                ReportGenerator.Format.valueOf(s.toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException ex) {
                 invalid.add(s);
             }
