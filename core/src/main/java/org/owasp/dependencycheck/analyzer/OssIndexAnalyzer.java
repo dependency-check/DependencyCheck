@@ -374,56 +374,12 @@ public class OssIndexAnalyzer extends AbstractAnalyzer {
         final double cvssScore = source.getCvssScore() != null ? source.getCvssScore().doubleValue() : -1;
 
         if (source.getCvssVector() != null) {
-            if (source.getCvssVector().startsWith("CVSS:4")) {
-                result.setCvssV4(CvssUtil.vectorToCvssV4("ossindex", CvssV4.Type.PRIMARY, cvssScore, source.getCvssVector()));
-            } else if (source.getCvssVector().startsWith("CVSS:3")) {
-                result.setCvssV3(CvssUtil.vectorToCvssV3(source.getCvssVector(), cvssScore));
-            } else {
-                // convert cvss details
-                final CvssVector cvssVector = CvssVectorFactory.create(source.getCvssVector());
-                final Map<String, String> metrics = cvssVector.getMetrics();
-                if (cvssVector instanceof Cvss2Vector) {
-                    String tmp = metrics.get(Cvss2Vector.ACCESS_VECTOR);
-                    CvssV2Data.AccessVectorType accessVector = null;
-                    if (tmp != null) {
-                        accessVector = CvssV2Data.AccessVectorType.fromValue(tmp);
-                    }
-                    tmp = metrics.get(Cvss2Vector.ACCESS_COMPLEXITY);
-                    CvssV2Data.AccessComplexityType accessComplexity = null;
-                    if (tmp != null) {
-                        accessComplexity = CvssV2Data.AccessComplexityType.fromValue(tmp);
-                    }
-                    tmp = metrics.get(Cvss2Vector.AUTHENTICATION);
-                    CvssV2Data.AuthenticationType authentication = null;
-                    if (tmp != null) {
-                        authentication = CvssV2Data.AuthenticationType.fromValue(tmp);
-                    }
-                    tmp = metrics.get(Cvss2Vector.CONFIDENTIALITY_IMPACT);
-                    CvssV2Data.CiaType confidentialityImpact = null;
-                    if (tmp != null) {
-                        confidentialityImpact = CvssV2Data.CiaType.fromValue(tmp);
-                    }
-                    tmp = metrics.get(Cvss2Vector.INTEGRITY_IMPACT);
-                    CvssV2Data.CiaType integrityImpact = null;
-                    if (tmp != null) {
-                        integrityImpact = CvssV2Data.CiaType.fromValue(tmp);
-                    }
-                    tmp = metrics.get(Cvss2Vector.AVAILABILITY_IMPACT);
-                    CvssV2Data.CiaType availabilityImpact = null;
-                    if (tmp != null) {
-                        availabilityImpact = CvssV2Data.CiaType.fromValue(tmp);
-                    }
-                    final String severity = Cvss2Severity.of((float) cvssScore).name().toUpperCase(Locale.ROOT);
-                    final CvssV2Data cvssData = new CvssV2Data(CvssV2Data.Version._2_0, source.getCvssVector(), accessVector,
-                            accessComplexity, authentication, confidentialityImpact,
-                            integrityImpact, availabilityImpact, cvssScore,
-                            severity, null, null, null, null, null, null, null, null, null, null);
-                    final CvssV2 cvssV2 = new CvssV2(null, null, cvssData, severity, null, null, null, null, null, null, null);
-                    result.setCvssV2(cvssV2);
-                } else {
-                    LOG.warn("Unsupported CVSS vector: {}", cvssVector);
-                    result.setUnscoredSeverity(Double.toString(cvssScore));
-                }
+            try {
+                addCvssData(result, source.getCvssVector(), cvssScore);
+            } catch (IllegalArgumentException ex) {
+                LOG.warn("Unable to parse the CVSS vector '{}' reported for {}; the vulnerability is "
+                        + "included in the report without CVSS data", source.getCvssVector(), result.getName());
+                result.setUnscoredSeverity(Double.toString(cvssScore));
             }
         } else {
             LOG.debug("OSS has no vector for {}", result.getName());
@@ -458,6 +414,72 @@ public class OssIndexAnalyzer extends AbstractAnalyzer {
         }
 
         return result;
+    }
+
+    /**
+     * Adds the CVSS data from the given vector string to the vulnerability.
+     *
+     * @param result the vulnerability being built
+     * @param vector the CVSS vector string reported by OSS Index
+     * @param cvssScore the CVSS score reported by OSS Index
+     * @throws IllegalArgumentException if the vector string cannot be parsed
+     */
+    private void addCvssData(final Vulnerability result, final String vector, final double cvssScore) {
+        if (vector.startsWith("CVSS:4")) {
+            result.setCvssV4(CvssUtil.vectorToCvssV4("ossindex", CvssV4.Type.PRIMARY, cvssScore, vector));
+        } else if (vector.startsWith("CVSS:3")) {
+            result.setCvssV3(CvssUtil.vectorToCvssV3(vector, cvssScore));
+        } else if (vector.contains("/PR:")) {
+            // Sonatype Guide sometimes returns a CVSS v3 vector without the CVSS:3.x/ prefix;
+            // the PR (Privileges Required) metric does not exist in CVSS v2 (see issue #8763)
+            result.setCvssV3(CvssUtil.vectorToCvssV3("CVSS:3.1/" + vector, cvssScore));
+        } else {
+            // convert cvss details
+            final CvssVector cvssVector = CvssVectorFactory.create(vector);
+            final Map<String, String> metrics = cvssVector.getMetrics();
+            if (cvssVector instanceof Cvss2Vector) {
+                String tmp = metrics.get(Cvss2Vector.ACCESS_VECTOR);
+                CvssV2Data.AccessVectorType accessVector = null;
+                if (tmp != null) {
+                    accessVector = CvssV2Data.AccessVectorType.fromValue(tmp);
+                }
+                tmp = metrics.get(Cvss2Vector.ACCESS_COMPLEXITY);
+                CvssV2Data.AccessComplexityType accessComplexity = null;
+                if (tmp != null) {
+                    accessComplexity = CvssV2Data.AccessComplexityType.fromValue(tmp);
+                }
+                tmp = metrics.get(Cvss2Vector.AUTHENTICATION);
+                CvssV2Data.AuthenticationType authentication = null;
+                if (tmp != null) {
+                    authentication = CvssV2Data.AuthenticationType.fromValue(tmp);
+                }
+                tmp = metrics.get(Cvss2Vector.CONFIDENTIALITY_IMPACT);
+                CvssV2Data.CiaType confidentialityImpact = null;
+                if (tmp != null) {
+                    confidentialityImpact = CvssV2Data.CiaType.fromValue(tmp);
+                }
+                tmp = metrics.get(Cvss2Vector.INTEGRITY_IMPACT);
+                CvssV2Data.CiaType integrityImpact = null;
+                if (tmp != null) {
+                    integrityImpact = CvssV2Data.CiaType.fromValue(tmp);
+                }
+                tmp = metrics.get(Cvss2Vector.AVAILABILITY_IMPACT);
+                CvssV2Data.CiaType availabilityImpact = null;
+                if (tmp != null) {
+                    availabilityImpact = CvssV2Data.CiaType.fromValue(tmp);
+                }
+                final String severity = Cvss2Severity.of((float) cvssScore).name().toUpperCase(Locale.ROOT);
+                final CvssV2Data cvssData = new CvssV2Data(CvssV2Data.Version._2_0, vector, accessVector,
+                        accessComplexity, authentication, confidentialityImpact,
+                        integrityImpact, availabilityImpact, cvssScore,
+                        severity, null, null, null, null, null, null, null, null, null, null);
+                final CvssV2 cvssV2 = new CvssV2(null, null, cvssData, severity, null, null, null, null, null, null, null);
+                result.setCvssV2(cvssV2);
+            } else {
+                LOG.warn("Unsupported CVSS vector: {}", cvssVector);
+                result.setUnscoredSeverity(Double.toString(cvssScore));
+            }
+        }
     }
 
     private static String nameFrom(ComponentReportVulnerability vuln) {

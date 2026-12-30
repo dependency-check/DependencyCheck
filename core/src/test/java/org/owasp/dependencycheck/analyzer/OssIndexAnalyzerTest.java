@@ -12,12 +12,14 @@ import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.data.ossindex.OssIndexClientProvider;
 import org.owasp.dependencycheck.dependency.Confidence;
 import org.owasp.dependencycheck.dependency.Dependency;
+import org.owasp.dependencycheck.dependency.Vulnerability;
 import org.owasp.dependencycheck.dependency.naming.Identifier;
 import org.owasp.dependencycheck.dependency.naming.PurlIdentifier;
 import org.owasp.dependencycheck.utils.Settings;
 import org.owasp.dependencycheck.utils.Settings.KEYS;
 import org.sonatype.goodies.packageurl.PackageUrl;
 import org.sonatype.ossindex.service.api.componentreport.ComponentReport;
+import org.sonatype.ossindex.service.api.componentreport.ComponentReportVulnerability;
 import org.sonatype.ossindex.service.client.OssindexClient;
 import org.sonatype.ossindex.service.client.transport.Transport;
 
@@ -33,11 +35,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.closeTo;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -126,6 +130,60 @@ class OssIndexAnalyzerTest extends BaseTest {
                         "Analysis exception thrown upon remote error although only a warning should have been logged");
                 assertThat(analyzer.isEnabled(), is(!knownError.fatal));
             }
+        }
+
+        @Test
+        void should_not_drop_report_when_cvss3_vector_has_no_prefix() throws Exception {
+            // Given
+            Settings settings = getSettings();
+            setSonatypeGuideCredentials(settings);
+
+            Engine engine = new Engine(settings);
+            analyzer.initialize(settings);
+            analyzer.prepareAnalyzer(engine);
+            Dependency dependency = addTestDependencyTo(engine);
+
+            // When
+            try (engine; var ignored = withClientCreation(new UnprefixedCvss3ReportOssIndexClient())) {
+                analyzer.analyzeDependency(dependency, engine);
+            }
+
+            // Then neither vulnerability is dropped
+            assertThat(dependency.getVulnerabilities().size(), is(2));
+
+            Vulnerability unprefixed = dependency.getVulnerabilities().stream()
+                    .filter(v -> "CVE-2026-59283".equals(v.getName())).findFirst().orElseThrow();
+            assertNotNull(unprefixed.getCvssV3());
+            assertThat(unprefixed.getCvssV3().getCvssData().getVectorString(),
+                    is("CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:H"));
+            assertThat(unprefixed.getCvssV3().getCvssData().getBaseScore(), closeTo(7.6, 0.001));
+
+            Vulnerability cvss2 = dependency.getVulnerabilities().stream()
+                    .filter(v -> "CVE-2020-0001".equals(v.getName())).findFirst().orElseThrow();
+            assertNotNull(cvss2.getCvssV2());
+        }
+
+        @Test
+        void should_report_unparseable_cvss_vector_without_cvss_data() throws Exception {
+            // Given
+            Settings settings = getSettings();
+            setSonatypeGuideCredentials(settings);
+
+            Engine engine = new Engine(settings);
+            analyzer.initialize(settings);
+            analyzer.prepareAnalyzer(engine);
+            Dependency dependency = addTestDependencyTo(engine);
+
+            // When
+            try (engine; var ignored = withClientCreation(new InvalidCvssVectorReportOssIndexClient())) {
+                analyzer.analyzeDependency(dependency, engine);
+            }
+
+            // Then the vulnerability is reported, with the score but without a vector
+            assertThat(dependency.getVulnerabilities().size(), is(1));
+            Vulnerability vuln = dependency.getVulnerabilities().iterator().next();
+            assertThat(vuln.getName(), is("CVE-2026-11111"));
+            assertNotNull(vuln.getUnscoredSeverity());
         }
 
         @Test
@@ -331,6 +389,78 @@ class OssIndexAnalyzerTest extends BaseTest {
             ComponentReport report = new ComponentReport();
             report.setCoordinates(coordinates);
             report.setReference(new URI("https://guide.sonatype.com/component/maven/test%3Atest/1.0"));
+            return report;
+        }
+
+        @Override
+        public void close() {}
+    }
+
+    private static final class UnprefixedCvss3ReportOssIndexClient implements OssindexClient {
+        @Override
+        public Map<PackageUrl, ComponentReport> requestComponentReports(List<PackageUrl> coordinates) throws Exception {
+            HashMap<PackageUrl, ComponentReport> reports = new HashMap<>();
+            ComponentReport report = requestComponentReport(coordinates.get(0));
+            reports.put(report.getCoordinates(), report);
+            return reports;
+        }
+
+        @Override
+        public ComponentReport requestComponentReport(PackageUrl coordinates) throws Exception {
+            ComponentReport report = new ComponentReport();
+            report.setCoordinates(coordinates);
+            report.setReference(new URI("https://guide.sonatype.com/component/maven/test%3Atest/1.0"));
+
+            // a CVSS v3 vector missing its CVSS:3.x/ prefix, as returned by Sonatype Guide
+            // for CVE-2026-59283 (see issue #8763)
+            ComponentReportVulnerability unprefixed = new ComponentReportVulnerability();
+            unprefixed.setId("CVE-2026-59283");
+            unprefixed.setCve("CVE-2026-59283");
+            unprefixed.setCvssScore(7.6f);
+            unprefixed.setCvssVector("AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:H");
+            unprefixed.setReference(new URI("https://guide.sonatype.com/vulnerability/CVE-2026-59283"));
+            unprefixed.setExternalReferences(Collections.emptyList());
+
+            ComponentReportVulnerability cvss2 = new ComponentReportVulnerability();
+            cvss2.setId("CVE-2020-0001");
+            cvss2.setCve("CVE-2020-0001");
+            cvss2.setCvssScore(7.5f);
+            cvss2.setCvssVector("AV:N/AC:L/Au:N/C:P/I:P/A:P");
+            cvss2.setReference(new URI("https://guide.sonatype.com/vulnerability/CVE-2020-0001"));
+            cvss2.setExternalReferences(Collections.emptyList());
+
+            report.setVulnerabilities(List.of(unprefixed, cvss2));
+            return report;
+        }
+
+        @Override
+        public void close() {}
+    }
+
+    private static final class InvalidCvssVectorReportOssIndexClient implements OssindexClient {
+        @Override
+        public Map<PackageUrl, ComponentReport> requestComponentReports(List<PackageUrl> coordinates) throws Exception {
+            HashMap<PackageUrl, ComponentReport> reports = new HashMap<>();
+            ComponentReport report = requestComponentReport(coordinates.get(0));
+            reports.put(report.getCoordinates(), report);
+            return reports;
+        }
+
+        @Override
+        public ComponentReport requestComponentReport(PackageUrl coordinates) throws Exception {
+            ComponentReport report = new ComponentReport();
+            report.setCoordinates(coordinates);
+            report.setReference(new URI("https://guide.sonatype.com/component/maven/test%3Atest/1.0"));
+
+            ComponentReportVulnerability vuln = new ComponentReportVulnerability();
+            vuln.setId("CVE-2026-11111");
+            vuln.setCve("CVE-2026-11111");
+            vuln.setCvssScore(5.0f);
+            vuln.setCvssVector("AV:X/AC:L/Au:N/C:P/I:P/A:P");
+            vuln.setReference(new URI("https://guide.sonatype.com/vulnerability/CVE-2026-11111"));
+            vuln.setExternalReferences(Collections.emptyList());
+
+            report.setVulnerabilities(List.of(vuln));
             return report;
         }
 
