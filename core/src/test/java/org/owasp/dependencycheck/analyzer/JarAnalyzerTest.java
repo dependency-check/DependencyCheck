@@ -20,21 +20,29 @@ package org.owasp.dependencycheck.analyzer;
 import org.junit.jupiter.api.Test;
 import org.owasp.dependencycheck.BaseTest;
 import org.owasp.dependencycheck.Engine;
+import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.dependency.Confidence;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.dependency.Evidence;
 import org.owasp.dependencycheck.dependency.EvidenceType;
+import org.owasp.dependencycheck.utils.FileUtils;
 import org.owasp.dependencycheck.utils.Settings;
 
 import java.io.File;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -242,6 +250,30 @@ class JarAnalyzerTest extends BaseTest {
             engine.setDependencies(Collections.singletonList(textFileWithJarExtension));
             instance.analyzeDependency(textFileWithJarExtension, engine);
             assertEquals(0, engine.getDependencies().length);
+        }
+    }
+
+    @Test
+    void testGetNextTempDirectoryIncludesFailureCause() throws Exception {
+        final JarAnalyzer instance = new JarAnalyzer();
+        final Settings settings = new Settings();
+        try {
+            instance.setFilesMatched(true);
+            instance.initialize(settings);
+            instance.prepareFileTypeAnalyzer(null);
+            final Path tempRoot = settings.getTempDirectory().toPath();
+            final Path analyzerDir;
+            try (Stream<Path> entries = Files.list(tempRoot)) {
+                analyzerDir = entries.filter(Files::isDirectory).findFirst().orElseThrow();
+            }
+            FileUtils.delete(analyzerDir.toFile());
+            Files.writeString(analyzerDir, "blocker");
+            final AnalysisException ex = assertThrows(AnalysisException.class, instance::getNextTempDirectory);
+            assertInstanceOf(FileAlreadyExistsException.class, ex.getCause());
+            assertTrue(ex.getMessage().contains("FileAlreadyExistsException"), ex.getMessage());
+        } finally {
+            instance.close();
+            settings.cleanup(true);
         }
     }
 }

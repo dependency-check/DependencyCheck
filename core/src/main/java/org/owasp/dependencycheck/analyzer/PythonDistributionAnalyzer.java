@@ -50,6 +50,8 @@ import java.io.FileInputStream;
 import java.io.FilenameFilter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
 import java.util.Properties;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -245,24 +247,10 @@ public class PythonDistributionAnalyzer extends AbstractFileTypeAnalyzer {
     protected void prepareFileTypeAnalyzer(Engine engine) throws InitializationException {
         try {
             final File baseDir = getSettings().getTempDirectory();
-            tempFileLocation = File.createTempFile("check", "tmp", baseDir);
-            if (!tempFileLocation.delete()) {
-                setEnabled(false);
-                final String msg = String.format(
-                        "Unable to delete temporary file '%s'.",
-                        tempFileLocation.getAbsolutePath());
-                throw new InitializationException(msg);
-            }
-            if (!tempFileLocation.mkdirs()) {
-                setEnabled(false);
-                final String msg = String.format(
-                        "Unable to create directory '%s'.",
-                        tempFileLocation.getAbsolutePath());
-                throw new InitializationException(msg);
-            }
+            tempFileLocation = Files.createTempDirectory(baseDir.toPath(), "check").toFile();
         } catch (IOException ex) {
             setEnabled(false);
-            throw new InitializationException("Unable to create a temporary file", ex);
+            throw new InitializationException("Unable to create a temporary directory: " + ex, ex);
         }
     }
 
@@ -389,19 +377,26 @@ public class PythonDistributionAnalyzer extends AbstractFileTypeAnalyzer {
      * @throws AnalysisException thrown if unable to create temporary directory
      */
     private File getNextTempDirectory() throws AnalysisException {
-        File directory;
-
-        // getting an exception for some directories not being able to be
-        // created; might be because the directory already exists?
-        do {
-            final int dirCount = DIR_COUNT.incrementAndGet();
-            directory = new File(tempFileLocation, String.valueOf(dirCount));
-        } while (directory.exists());
-        if (!directory.mkdirs()) {
+        try {
+            Files.createDirectories(tempFileLocation.toPath());
+        } catch (IOException ex) {
             throw new AnalysisException(String.format(
-                    "Unable to create temp directory '%s'.",
-                    directory.getAbsolutePath()));
+                    "Unable to create temp directory '%s': %s",
+                    tempFileLocation.getAbsolutePath(), ex), ex);
         }
-        return directory;
+        while (true) {
+            final int dirCount = DIR_COUNT.incrementAndGet();
+            final File directory = new File(tempFileLocation, String.valueOf(dirCount));
+            try {
+                Files.createDirectory(directory.toPath());
+                return directory;
+            } catch (FileAlreadyExistsException ignored) {
+                // Retry with the next directory number if this entry already exists.
+            } catch (IOException ex) {
+                throw new AnalysisException(String.format(
+                        "Unable to create temp directory '%s': %s",
+                        directory.getAbsolutePath(), ex), ex);
+            }
+        }
     }
 }

@@ -22,11 +22,14 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.owasp.dependencycheck.utils.FileUtils.existsWithContent;
 
@@ -94,5 +97,22 @@ class FileUtilsTest extends BaseTest {
         assertFalse(existsWithContent(tempFile.toFile()), "1 byte file shouldn't be considered as existing with content");
         Files.writeString(tempFile, "  ");
         assertTrue(existsWithContent(tempFile.toFile()));
+    }
+
+    @Test
+    void testCreateTempDirectory() throws IOException {
+        final File nestedBase = tempDir.resolve("nested/parent").toFile();
+        final File created = FileUtils.createTempDirectory(nestedBase);
+        assertTrue(created.isDirectory());
+        assertTrue(created.getName().startsWith("dctemp"));
+        assertEquals(nestedBase.getCanonicalPath(), created.getParentFile().getCanonicalPath());
+    }
+
+    @Test
+    void testCreateTempDirectoryIncludesFailureCause() throws IOException {
+        final Path notADir = Files.createFile(tempDir.resolve("not-a-dir"));
+        final IOException ex = assertThrows(IOException.class, () -> FileUtils.createTempDirectory(notADir.toFile()));
+        assertInstanceOf(FileAlreadyExistsException.class, ex.getCause());
+        assertTrue(ex.getMessage().contains("FileAlreadyExistsException"), ex.getMessage());
     }
 }

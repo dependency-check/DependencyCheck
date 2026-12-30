@@ -419,7 +419,7 @@ public class AssemblyAnalyzer extends AbstractFileTypeAnalyzer {
         } catch (ExtractionException ex) {
             throw new InitializationException("Unable to extract GrokAssembly.dll", ex);
         } catch (IOException ex) {
-            throw new InitializationException("Unable to create temp directory for GrokAssembly", ex);
+            throw new InitializationException("Unable to create temp directory for GrokAssembly: " + ex.getMessage(), ex);
         }
         return new File(location, "GrokAssembly.dll");
     }
