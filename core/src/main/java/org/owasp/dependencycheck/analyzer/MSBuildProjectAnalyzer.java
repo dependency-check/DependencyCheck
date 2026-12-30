@@ -228,16 +228,7 @@ public class MSBuildProjectAnalyzer extends AbstractFileTypeAnalyzer {
             return props;
         }
 
-        final File directoryProps = locateDirectoryBuildFile(DIRECTORY_BUILDPROPS, directory);
-        if (directoryProps != null) {
-            final Map<String, String> entries = readDirectoryBuildProps(directoryProps);
-
-            if (entries != null) {
-                for (Map.Entry<String, String> entry : entries.entrySet()) {
-                    props.put(entry.getKey(), entry.getValue());
-                }
-            }
-        }
+        readDirectoryBuildProps(locateDirectoryBuildFile(DIRECTORY_BUILDPROPS, directory), props, new HashSet<>());
         return props;
     }
 
@@ -312,34 +303,20 @@ public class MSBuildProjectAnalyzer extends AbstractFileTypeAnalyzer {
         return null;
     }
 
-    private Map<String, String> readDirectoryBuildProps(File directoryProps) throws MSBuildProjectParseException {
-        Map<String, String> entries = null;
-        final Set<String> imports = new HashSet<>();
-        if (directoryProps != null && directoryProps.isFile()) {
-            final DirectoryBuildPropsParser parser = new DirectoryBuildPropsParser();
-            try (FileInputStream fis = new FileInputStream(directoryProps);
-                    BOMInputStream bis = BOMInputStream.builder().setInputStream(fis).get()) {
-                //skip BOM if it exists
-                bis.getBOM();
-                entries = parser.parse(bis);
-                imports.addAll(parser.getImports());
-            } catch (IOException ex) {
-                throw new MSBuildProjectParseException("Error reading Directory.Build.props", ex);
-            }
-
-            for (String importStatement : imports) {
-                final File parentBuildProps = getImport(importStatement, directoryProps);
-                if (parentBuildProps != null && !directoryProps.equals(parentBuildProps)) {
-                    final Map<String, String> parentEntries = readDirectoryBuildProps(parentBuildProps);
-                    if (parentEntries != null) {
-                        parentEntries.putAll(entries);
-                        entries = parentEntries;
-                    }
-                }
-            }
-            return entries;
+    private void readDirectoryBuildProps(File directoryProps, Properties props, Set<File> evaluated) throws MSBuildProjectParseException {
+        // MSBuild ignores a file that was already imported
+        if (directoryProps == null || !evaluated.add(directoryProps)) {
+            return;
         }
-        return null;
+        final DirectoryBuildPropsParser parser = new DirectoryBuildPropsParser();
+        try (FileInputStream fis = new FileInputStream(directoryProps);
+                BOMInputStream bis = BOMInputStream.builder().setInputStream(fis).get()) {
+            //skip BOM if it exists
+            bis.getBOM();
+            parser.parse(bis, props, project -> readDirectoryBuildProps(getImport(project, directoryProps), props, evaluated));
+        } catch (IOException ex) {
+            throw new MSBuildProjectParseException("Error reading Directory.Build.props", ex);
+        }
     }
 
     private Map<String, String> loadCentrallyManaged(File folder, Properties props) throws MSBuildProjectParseException {

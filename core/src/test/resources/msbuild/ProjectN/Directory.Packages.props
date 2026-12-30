@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally Condition="'$(MSBuildProjectExtension)' == '.csproj'">True</ManagePackageVersionsCentrally>
+    <ManagePackageVersionsCentrally Condition="'$(MSBuildProjectExtension)' != '.csproj'">false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="NodaTime" Version="5.7.0" />
+    <PackageVersion Include="Humanizer" Version="14.0.0" />
+  </ItemGroup>
+</Project>
