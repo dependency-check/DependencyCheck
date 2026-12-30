@@ -159,6 +159,19 @@ class MSBuildProjectAnalyzerTest extends BaseTest {
         testMSBuildProjectAnalysisWithImport("msbuild/ProjectI/OptOut.csproj", "5.3.0", "9.1.0");
     }
 
+    @Test
+    void testMSBuildProjectAnalysis_WithPropertiesFromImports() throws Exception {
+        testMSBuildProjectAnalysisWithImport("msbuild/ProjectJ/ProjectJ.csproj", "3.0.0-suffix", "5.0.0-suffix");
+        testMSBuildProjectAnalysisWithImport("msbuild/ProjectK/ProjectK.csproj", "3.0.0", "10.0.0-beta01");
+    }
+
+    @Test
+    void testMSBuildProjectAnalysis_CentrallyManagedSetMoreThanOnce() throws Exception {
+        testMSBuildProjectAnalysisWithImport("msbuild/ProjectL/ProjectL.csproj", "5.5.0", "12.0.0");
+        testMSBuildProjectAnalysisWithImport("msbuild/ProjectM/ProjectM.csproj", "5.6.0", "13.0.0");
+        testMSBuildProjectAnalysisWithImport("msbuild/ProjectN/ProjectN.csproj", "5.7.0", "14.0.0");
+    }
+
     public void testMSBuildProjectAnalysisWithImport(String path, String nodaVersion, String humanizerVersion) throws Exception {
 
         try (Engine engine = new Engine(getSettings())) {

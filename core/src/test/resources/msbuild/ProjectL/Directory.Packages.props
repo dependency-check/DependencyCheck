@@ -1,0 +1,9 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally Condition="'$(ManagePackageVersionsCentrally)' == ''">false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="NodaTime" Version="5.5.0" />
+    <PackageVersion Include="Humanizer" Version="12.0.0" />
+  </ItemGroup>
+</Project>

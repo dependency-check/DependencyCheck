@@ -59,12 +59,15 @@ public class DirectoryPackagesPropsParser {
 
             final XPath xpath = XPathFactory.newInstance().newXPath();
             final Map<String, String> packages = new HashMap<>();
-            DirectoryBuildPropsParser.readProperties(d, xpath, props);
-            String central = xpath.evaluate("/Project/PropertyGroup/ManagePackageVersionsCentrally", d).trim();
+            String central = xpath.evaluate(
+                    "(/Project/PropertyGroup[not(@Condition)]/ManagePackageVersionsCentrally[not(@Condition)])[last()]", d).trim();
             if (central.isEmpty()) {
-                // the property can also be set in Directory.Build.props
-                central = props.getProperty("ManagePackageVersionsCentrally");
+                // the property can also be set in Directory.Build.props; if not, any conditional `true` is used because
+                // conditions are not evaluated and the references without a version would be lost
+                central = props.getProperty("ManagePackageVersionsCentrally",
+                        xpath.evaluate("//ManagePackageVersionsCentrally[translate(normalize-space(), 'TRUE', 'true') = 'true']", d)).trim();
             }
+            DirectoryBuildPropsParser.readProperties(d, xpath, props);
             if (!"true".equalsIgnoreCase(central)) {
                 return packages;
             }

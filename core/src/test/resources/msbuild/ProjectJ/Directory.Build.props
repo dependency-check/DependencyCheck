@@ -1,0 +1,13 @@
+<Project>
+
+  <Import Project="..\Directory.Build.props" />
+
+  <PropertyGroup Label="nuget dependency versions">
+     <HumanizerVersion>$(EntityFrameworkCoreVersion)-suffix</HumanizerVersion>
+     <NodaTimeVersion>$(NodaTimeVersion)-suffix</NodaTimeVersion>
+  </PropertyGroup>
+
+  <!-- MSBuild ignores a file that was already imported -->
+  <Import Project="..\Directory.Build.props" />
+
+</Project>

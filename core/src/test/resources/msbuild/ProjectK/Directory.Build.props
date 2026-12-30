@@ -1,0 +1,18 @@
+<Project>
+
+  <Import Project="..\Directory.Build.props" />
+
+  <PropertyGroup Label="nuget dependency versions">
+     <NodaTimeVersion Condition="'$(NodaTimeVersion)' == ''">0.0.0</NodaTimeVersion>
+     <HumanizerVersion>10.0.0</HumanizerVersion>
+  </PropertyGroup>
+
+  <Import Project="Version.props" />
+  <Import Project="Release.props" Condition="'$(Configuration)' == 'Release'" />
+
+  <ItemGroup>
+    <!-- a Visual Basic namespace -->
+    <Import Include="System.Linq" />
+  </ItemGroup>
+
+</Project>
