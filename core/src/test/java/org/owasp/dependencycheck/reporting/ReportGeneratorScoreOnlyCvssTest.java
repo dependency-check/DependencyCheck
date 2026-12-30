@@ -185,7 +185,7 @@ class ReportGeneratorScoreOnlyCvssTest extends BaseTest {
     }
 
     private static void validateXml(Path report) throws Exception {
-        try (InputStream xsd = ReportGenerator.class.getClassLoader().getResourceAsStream("schema/dependency-check.4.1.xsd")) {
+        try (InputStream xsd = ReportGenerator.class.getClassLoader().getResourceAsStream("schema/dependency-check.4.2.xsd")) {
             SchemaFactory.newInstance(XMLConstants.W3C_XML_SCHEMA_NS_URI)
                     .newSchema(new StreamSource(xsd))
                     .newValidator()
