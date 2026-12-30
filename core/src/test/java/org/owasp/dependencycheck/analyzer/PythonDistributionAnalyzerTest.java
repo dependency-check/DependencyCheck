@@ -25,11 +25,19 @@ import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.dependency.Evidence;
 import org.owasp.dependencycheck.dependency.EvidenceType;
+import org.owasp.dependencycheck.utils.FileUtils;
+import org.owasp.dependencycheck.utils.Settings;
 
 import java.io.File;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -176,5 +184,30 @@ class PythonDistributionAnalyzerTest extends BaseTest {
         assertEquals("EggTest",result.getName());
         assertEquals("EggTest:0.0.1",result.getDisplayFileName());
         assertEquals(PythonDistributionAnalyzer.DEPENDENCY_ECOSYSTEM,result.getEcosystem());
+    }
+
+    @Test
+    void testGetNextTempDirectoryIncludesFailureCause() throws Exception {
+        final PythonDistributionAnalyzer instance = new PythonDistributionAnalyzer();
+        final Settings settings = new Settings();
+        try {
+            instance.setFilesMatched(true);
+            instance.initialize(settings);
+            instance.prepare(null);
+            final Path tempRoot = settings.getTempDirectory().toPath();
+            final Path analyzerDir;
+            try (Stream<Path> entries = Files.list(tempRoot)) {
+                analyzerDir = entries.filter(Files::isDirectory).findFirst().orElseThrow();
+            }
+            FileUtils.delete(analyzerDir.toFile());
+            Files.writeString(analyzerDir, "blocker");
+            final Dependency dep = new Dependency(BaseTest.getResourceAsFile(this, "python/Django-1.7.2-py2.py3-none-any.whl"));
+            final AnalysisException ex = assertThrows(AnalysisException.class, () -> instance.analyze(dep, null));
+            assertInstanceOf(FileAlreadyExistsException.class, ex.getCause());
+            assertTrue(ex.getMessage().contains("FileAlreadyExistsException"), ex.getMessage());
+        } finally {
+            instance.close();
+            settings.cleanup(true);
+        }
     }
 }

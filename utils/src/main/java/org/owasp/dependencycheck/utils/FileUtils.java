@@ -32,6 +32,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -115,15 +116,25 @@ public final class FileUtils {
      */
     @NonNull
     public static File createTempDirectory(@Nullable final File base) throws IOException {
-        final File tempDir = new File(base, "dctemp" + UUID.randomUUID());
-        if (tempDir.exists()) {
-            return createTempDirectory(base);
+        if (base != null) {
+            try {
+                Files.createDirectories(base.toPath());
+            } catch (IOException ex) {
+                throw new IOException("Could not create temp directory in `" + base.getAbsolutePath() + "`: " + ex, ex);
+            }
         }
-        if (!tempDir.mkdirs()) {
-            throw new IOException("Could not create temp directory `" + tempDir.getAbsolutePath() + "`");
+        while (true) {
+            final File tempDir = new File(base, "dctemp" + UUID.randomUUID());
+            try {
+                Files.createDirectory(tempDir.toPath());
+                LOGGER.debug("Temporary directory is `{}`", tempDir.getAbsolutePath());
+                return tempDir;
+            } catch (FileAlreadyExistsException ignored) {
+                // Retry with a new UUID if this directory entry already exists.
+            } catch (IOException ex) {
+                throw new IOException("Could not create temp directory `" + tempDir.getAbsolutePath() + "`: " + ex, ex);
+            }
         }
-        LOGGER.debug("Temporary directory is `{}`", tempDir.getAbsolutePath());
-        return tempDir;
     }
 
     /**

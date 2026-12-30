@@ -53,6 +53,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -969,20 +971,10 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
     public void prepareFileTypeAnalyzer(Engine engine) throws InitializationException {
         try {
             final File baseDir = getSettings().getTempDirectory();
-            tempFileLocation = File.createTempFile("check", "tmp", baseDir);
-            if (!tempFileLocation.delete()) {
-                final String msg = String.format("Unable to delete temporary file '%s'.", tempFileLocation.getAbsolutePath());
-                setEnabled(false);
-                throw new InitializationException(msg);
-            }
-            if (!tempFileLocation.mkdirs()) {
-                final String msg = String.format("Unable to create directory '%s'.", tempFileLocation.getAbsolutePath());
-                setEnabled(false);
-                throw new InitializationException(msg);
-            }
+            tempFileLocation = Files.createTempDirectory(baseDir.toPath(), "check").toFile();
         } catch (IOException ex) {
             setEnabled(false);
-            throw new InitializationException("Unable to create a temporary file", ex);
+            throw new InitializationException("Unable to create a temporary directory: " + ex, ex);
         }
     }
 
@@ -1291,17 +1283,25 @@ public class JarAnalyzer extends AbstractFileTypeAnalyzer {
      * @return a directory
      * @throws AnalysisException thrown if unable to create temporary directory
      */
-    private File getNextTempDirectory() throws AnalysisException {
-        final int dirCount = DIR_COUNT.incrementAndGet();
-        final File directory = new File(tempFileLocation, String.valueOf(dirCount));
-        //getting an exception for some directories not being able to be created; might be because the directory already exists?
-        if (directory.exists()) {
-            return getNextTempDirectory();
+    File getNextTempDirectory() throws AnalysisException {
+        try {
+            Files.createDirectories(tempFileLocation.toPath());
+        } catch (IOException ex) {
+            final String msg = String.format("Unable to create temp directory '%s': %s", tempFileLocation.getAbsolutePath(), ex);
+            throw new AnalysisException(msg, ex);
         }
-        if (!directory.mkdirs()) {
-            final String msg = String.format("Unable to create temp directory '%s'.", directory.getAbsolutePath());
-            throw new AnalysisException(msg);
+        while (true) {
+            final int dirCount = DIR_COUNT.incrementAndGet();
+            final File directory = new File(tempFileLocation, String.valueOf(dirCount));
+            try {
+                Files.createDirectory(directory.toPath());
+                return directory;
+            } catch (FileAlreadyExistsException ignored) {
+                // Retry with the next directory number if this entry already exists.
+            } catch (IOException ex) {
+                final String msg = String.format("Unable to create temp directory '%s': %s", directory.getAbsolutePath(), ex);
+                throw new AnalysisException(msg, ex);
+            }
         }
-        return directory;
     }
 }
