@@ -122,6 +122,18 @@ class DartAnalyzerTest extends BaseTest {
     }
 
     @Test
+    void testDartPubspecLockWithoutSdks() throws AnalysisException {
+        final Engine engine = new Engine(getSettings());
+        final Dependency result = new Dependency(BaseTest.getResourceAsFile(this,
+                "dart.nosdks/pubspec.lock"));
+        dartAnalyzer.analyze(result, engine);
+
+        assertThat(engine.getDependencies().length, equalTo(1));
+        assertThat(engine.getDependencies()[0].getName(), equalTo("collection"));
+        assertThat(engine.getDependencies()[0].getVersion(), equalTo("1.16.0"));
+    }
+
+    @Test
     void testDartPubspecYamlAnalyzer() throws AnalysisException {
         final Engine engine = new Engine(getSettings());
         final Dependency result = new Dependency(BaseTest.getResourceAsFile(this,
