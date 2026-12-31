@@ -168,12 +168,20 @@ public class DartAnalyzer extends AbstractFileTypeAnalyzer {
             throw new AnalysisException("Problem occurred while reading dependency lockFile.", e);
         }
 
+        if (rootNode == null) {
+            return;
+        }
         addLockFileDependenciesToEngine(lockFile, engine, rootNode);
         addLockFileDartVersionToEngine(lockFile, engine, rootNode);
     }
 
     private void addLockFileDartVersionToEngine(File file, Engine engine, JsonNode rootNode) throws AnalysisException {
-        final String dartVersion = rootNode.get("sdks").get("dart").textValue();
+        final JsonNode sdks = rootNode.get("sdks");
+        final JsonNode dartNode = sdks == null ? null : sdks.get("dart");
+        if (dartNode == null || !dartNode.isTextual()) {
+            return;
+        }
+        final String dartVersion = dartNode.textValue();
         final String minimumVersion = extractMinimumVersion(dartVersion);
 
         engine.addDependency(
@@ -181,7 +189,11 @@ public class DartAnalyzer extends AbstractFileTypeAnalyzer {
     }
 
     private void addLockFileDependenciesToEngine(File file, Engine engine, JsonNode rootNode) throws AnalysisException {
-        for (JsonNode nextPackage : rootNode.get("packages")) {
+        final JsonNode packages = rootNode.get("packages");
+        if (packages == null || !packages.isObject()) {
+            return;
+        }
+        for (JsonNode nextPackage : packages) {
             final JsonNode description = nextPackage.get("description");
             if (description == null) {
                 continue;
