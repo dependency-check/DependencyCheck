@@ -21,18 +21,19 @@ import org.owasp.dependencycheck.Engine;
 import org.owasp.dependencycheck.analyzer.exception.AnalysisException;
 import org.owasp.dependencycheck.analyzer.exception.LambdaExceptionWrapper;
 import org.owasp.dependencycheck.data.nvd.ecosystem.Ecosystem;
+import org.owasp.dependencycheck.data.nvd.ecosystem.TargetSoftwareEcosystemMapper;
 import org.owasp.dependencycheck.data.nvdcve.CveDB;
 import org.owasp.dependencycheck.data.nvdcve.DatabaseException;
 import org.owasp.dependencycheck.dependency.Dependency;
 import org.owasp.dependencycheck.dependency.Vulnerability;
 import org.owasp.dependencycheck.dependency.Vulnerability.Source;
+import org.owasp.dependencycheck.dependency.VulnerableSoftware;
 import org.owasp.dependencycheck.dependency.naming.CpeIdentifier;
 import org.owasp.dependencycheck.utils.Settings;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.util.List;
-import java.util.Locale;
-import java.util.stream.Collectors;
+import java.util.function.Predicate;
 
 /**
  * NvdCveAnalyzer is a utility class that takes a project dependency and
@@ -56,15 +57,17 @@ public class NvdCveAnalyzer extends AbstractAnalyzer {
     @Override
     protected void analyzeDependency(Dependency dependency, Engine engine) throws AnalysisException {
         final CveDB cveDB = engine.getDatabase();
+        final String ecosystem = dependency.getEcosystem();
+        final Predicate<VulnerableSoftware> softwareFilter = s -> TargetSoftwareEcosystemMapper.matchesEcosystem(ecosystem, s.getTargetSw());
         try {
             dependency.getVulnerableSoftwareIdentifiers().stream()
                     .filter((i) -> (i instanceof CpeIdentifier))
                     .map(i -> (CpeIdentifier) i)
                     .forEach(i -> {
                         try {
-                            final List<Vulnerability> vulns = filterEcosystem(dependency.getEcosystem(), cveDB.getVulnerabilities(i.getCpe()));
+                            final List<Vulnerability> vulns = cveDB.getVulnerabilities(i.getCpe(), softwareFilter);
 
-                            if (Ecosystem.NODEJS.equals(dependency.getEcosystem())) {
+                            if (Ecosystem.NODEJS.equals(ecosystem)) {
                                 replaceOrAddVulnerability(dependency, vulns);
                             } else {
                                 dependency.addVulnerabilities(vulns);
@@ -78,7 +81,7 @@ public class NvdCveAnalyzer extends AbstractAnalyzer {
                     .map(i -> (CpeIdentifier) i)
                     .forEach(i -> {
                         try {
-                            final List<Vulnerability> vulns = filterEcosystem(dependency.getEcosystem(), cveDB.getVulnerabilities(i.getCpe()));
+                            final List<Vulnerability> vulns = cveDB.getVulnerabilities(i.getCpe(), softwareFilter);
                             dependency.addSuppressedVulnerabilities(vulns);
                         } catch (DatabaseException ex) {
                             throw new LambdaExceptionWrapper(new AnalysisException(ex));
@@ -138,48 +141,4 @@ public class NvdCveAnalyzer extends AbstractAnalyzer {
         dependency.addVulnerabilities(vulns);
     }
 
-    /**
-     * Filters the list of vulnerabilities for the given ecosystem compared to
-     * the target software from the NVD.
-     *
-     * @param ecosystem the dependency's ecosystem
-     * @param vulnerabilities the list of vulnerabilities to filter
-     * @return the filtered list of vulnerabilities
-     */
-    private synchronized List<Vulnerability> filterEcosystem(String ecosystem, List<Vulnerability> vulnerabilities) {
-        return vulnerabilities.stream()
-                .map(v -> v.asFilteredByVulnerableSoftware(s -> ecosystemMatchesTargetSoftware(ecosystem, s.getTargetSw())))
-                .filter(v -> !v.getVulnerableSoftware().isEmpty())
-                .collect(Collectors.toUnmodifiableList());
-
-    }
-
-    /**
-     * Determines if the target software matches the given ecosystem. Currently,
-     * this is very Node JS specific and broadly returns matches for everything
-     * else.
-     *
-     * @param ecosystem the ecosystem to match against
-     * @param targetSoftware the target software from the NVD
-     * @return <code>true</code> if there is a match; otherwise
-     * <code>false</code>
-     */
-    private boolean ecosystemMatchesTargetSoftware(String ecosystem, String targetSoftware) {
-        if ("*".equals(targetSoftware) || "-".equals(targetSoftware)) {
-            return true;
-        }
-        if (Ecosystem.NODEJS.equals(ecosystem)) {
-            switch (targetSoftware.toLowerCase(Locale.ROOT)) {
-                case "nodejs":
-                case "node.js":
-                case "node_js":
-                case "npm":
-                case "node-js":
-                    return true;
-                default:
-                    return false;
-            }
-        }
-        return true;
-    }
 }

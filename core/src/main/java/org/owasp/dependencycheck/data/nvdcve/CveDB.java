@@ -76,6 +76,7 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.ResourceBundle;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static org.apache.commons.collections4.map.AbstractReferenceMap.ReferenceStrength.HARD;
@@ -610,7 +611,39 @@ public final class CveDB implements AutoCloseable {
             throw new DatabaseException("Exception retrieving vulnerability for " + cpe23fs, ex);
         }
         vulnerabilitiesForCpeCache.put(cpe23fs, vulnerabilities);
-        return vulnerabilities;
+        return Collections.unmodifiableList(vulnerabilities);
+    }
+
+    /**
+     * Retrieves the vulnerabilities associated with the specified CPE, filtering
+     * each vulnerability's software entries by {@code softwareFilter} and
+     * recalculating the matched software entry against {@code cpe}.
+     *
+     * @param cpe the CPE to retrieve vulnerabilities for
+     * @param softwareFilter predicate determining which vulnerable software entries to retain
+     * @return an unmodifiable list of matching vulnerabilities
+     * @throws DatabaseException thrown if there is an exception retrieving data
+     */
+    public List<Vulnerability> getVulnerabilities(Cpe cpe, Predicate<VulnerableSoftware> softwareFilter)
+            throws DatabaseException {
+        final List<Vulnerability> raw = getVulnerabilities(cpe);
+        if (softwareFilter == null) {
+            return Collections.unmodifiableList(raw);
+        }
+        final List<Vulnerability> filtered = new ArrayList<>();
+        for (Vulnerability v : raw) {
+            final Vulnerability candidate = v.asFilteredByVulnerableSoftware(
+                    softwareFilter,
+                    remaining -> findMatchingSoftware(cpe, remaining));
+            if (candidate.getVulnerableSoftware().isEmpty()) {
+                continue;
+            }
+            if (candidate != v && candidate.getMatchedVulnerableSoftware() == null) {
+                continue;
+            }
+            filtered.add(candidate);
+        }
+        return Collections.unmodifiableList(filtered);
     }
 
     /**
@@ -1718,13 +1751,27 @@ public final class CveDB implements AutoCloseable {
      * @return the matching software
      */
     VulnerableSoftware getMatchingSoftware(Cpe cpe, Set<VulnerableSoftware> vulnerableSoftware) {
+        return findMatchingSoftware(cpe, vulnerableSoftware);
+    }
+
+    /**
+     * Finds the best matching vulnerable software entry for the given CPE.
+     *
+     * @param cpe the CPE to match against
+     * @param vulnerableSoftware the candidate vulnerable software entries
+     * @return the matching vulnerable software entry, or {@code null} if none match
+     */
+    private static VulnerableSoftware findMatchingSoftware(Cpe cpe, Set<VulnerableSoftware> vulnerableSoftware) {
         VulnerableSoftware matched = null;
         for (VulnerableSoftware vs : vulnerableSoftware) {
             if (vs.matches(cpe)) {
                 if (matched == null) {
                     matched = vs;
                 } else {
-                    if ("*".equals(vs.getWellFormedUpdate()) && !"*".equals(matched.getWellFormedUpdate())) {
+                    final boolean vsAnyUpdate = "*".equals(vs.getWellFormedUpdate());
+                    final boolean matchedAnyUpdate = "*".equals(matched.getWellFormedUpdate());
+                    if ((vsAnyUpdate && !matchedAnyUpdate)
+                            || (vsAnyUpdate == matchedAnyUpdate && vs.compareTo(matched) < 0)) {
                         matched = vs;
                     }
                 }

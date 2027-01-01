@@ -38,15 +38,20 @@ import us.springett.parsers.cpe.exceptions.CpeValidationException;
 import us.springett.parsers.cpe.values.Part;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 /**
- * Pins down how the analyzer filters the CVEs of a matched CPE by the target
- * software of their vulnerable software entries.
+ * Verifies ecosystem filtering via {@link NvdCveAnalyzer} and
+ * {@link CveDB#getVulnerabilities(us.springett.parsers.cpe.Cpe, java.util.function.Predicate)}.
  */
 @ExtendWith(MockitoExtension.class)
 class NvdCveAnalyzerTest {
@@ -57,7 +62,6 @@ class NvdCveAnalyzerTest {
     @Mock
     private CveDB cveDB;
 
-
     @BeforeEach
     void setUp() {
         when(engine.getDatabase()).thenReturn(cveDB);
@@ -66,10 +70,6 @@ class NvdCveAnalyzerTest {
     @Nested
     class EcosystemFiltering {
 
-        /**
-         * A CVE with a single vulnerable software entry, for a dependency with the
-         * given ecosystem (empty for none).
-         */
         @ParameterizedTest
         @CsvSource({
                 "nodejs, *, true",
@@ -79,21 +79,48 @@ class NvdCveAnalyzerTest {
                 "nodejs, node_js, true",
                 "nodejs, node-js, true",
                 "nodejs, npm, true",
+                "nodejs, fastify, true",
+                "nodejs, javascript, true",
+                "nodejs, windows, true",
                 "nodejs, java, false",
                 "nodejs, python, false",
                 "nodejs, jquery, false",
                 "java, *, true",
                 "java, -, true",
                 "java, java, true",
+                "java, Java, true",
                 "java, android, true",
-                "java, node.js, true",
-                "java, python, true",
-                "java, rust, true",
-                "java, go, true",
-                "python, java, true",
-                "dotnet, wordpress, true",
-                "js, python, true",
-                "native, python, true",
+                "java, maven, true",
+                "java, linux, true",
+                "java, windows, true",
+                "java, node.js, false",
+                "java, javascript, false",
+                "java, python, false",
+                "java, rust, false",
+                "java, go, false",
+                "python, python, true",
+                "python, pypi, true",
+                "python, java, false",
+                "python, ruby, false",
+                "python, php, false",
+                "dotnet, .net, true",
+                "dotnet, c#, true",
+                "dotnet, wordpress, false",
+                "dotnet, c++, false",
+                "golang, go, true",
+                "golang, golang, true",
+                "golang, java, false",
+                "rust, rust, true",
+                "rust, python, false",
+                "ios, swift, true",
+                "ios, c++, true",
+                "ios, go, false",
+                "js, jquery, true",
+                "js, node.js, true",
+                "js, javascript, true",
+                "js, python, false",
+                "native, c++, true",
+                "native, python, false",
                 ", python, true"
         })
         void testCveWithOneEntry(String ecosystem, String targetSw, boolean kept) throws Exception {
@@ -102,7 +129,7 @@ class NvdCveAnalyzerTest {
         }
 
         @Test
-        void testNodeDependencyKeepsOnlyTheMatchingEntries() throws Exception {
+        void testNodeDependencyKeepsOnlyMatchingEntries() throws Exception {
             final Dependency dependency = analyze(Ecosystem.NODEJS,
                     vulnerability("CVE-0000-0001", "node.js", "python"),
                     vulnerability("CVE-0000-0002", "*", "java"),
@@ -113,24 +140,128 @@ class NvdCveAnalyzerTest {
         }
 
         @Test
-        void testOtherDependenciesKeepEveryEntry() throws Exception {
+        void testJavaDependencyKeepsOnlyMatchingEntries() throws Exception {
             final Dependency dependency = analyze(Ecosystem.JAVA,
+                    vulnerability("CVE-2019-7617", "python"),
+                    vulnerability("CVE-2020-36448", "rust"),
+                    vulnerability("CVE-2026-33186", "go"),
                     vulnerability("CVE-0000-0001", "java", "python"),
-                    vulnerability("CVE-0000-0002", "python", "rust"));
+                    vulnerability("CVE-0000-0002", "*", "rust"));
             assertEquals(List.of("CVE-0000-0001", "CVE-0000-0002"), names(dependency));
-            assertEquals(List.of("java", "python"), targets(dependency, "CVE-0000-0001"));
-            assertEquals(List.of("python", "rust"), targets(dependency, "CVE-0000-0002"));
+            assertEquals(List.of("java"), targets(dependency, "CVE-0000-0001"));
+            assertEquals(List.of("*"), targets(dependency, "CVE-0000-0002"));
         }
 
         @Test
         void filteringAppliesIndependentlyByDependencyEcosystem() throws Exception {
-            List<Vulnerability> vulnerabilities = new ArrayList<>(List.of(
+            final List<Vulnerability> vulnerabilities = new ArrayList<>(List.of(
                     vulnerability("CVE-0000-0001", "node.js", "python"),
                     vulnerability("CVE-0000-0002", "node.js"),
                     vulnerability("CVE-0000-0003", "python")
             ));
-            assertEquals(List.of("CVE-0000-0001", "CVE-0000-0002"), names(analyze(Ecosystem.NODEJS, vulnerabilities)));
-            assertEquals(List.of("CVE-0000-0001", "CVE-0000-0002", "CVE-0000-0003"), names(analyze(Ecosystem.PYTHON, vulnerabilities)));
+            final Dependency nodeDep = analyze(Ecosystem.NODEJS, vulnerabilities);
+            final Dependency pythonDep = analyze(Ecosystem.PYTHON, vulnerabilities);
+            assertEquals(List.of("CVE-0000-0001", "CVE-0000-0002"), names(nodeDep));
+            assertEquals(List.of("CVE-0000-0001", "CVE-0000-0003"), names(pythonDep));
+            assertEquals(List.of("node.js"), targets(nodeDep, "CVE-0000-0001"));
+            assertEquals(List.of("python"), targets(pythonDep, "CVE-0000-0001"));
+        }
+
+        @Test
+        void dropsVulnerabilityWhenOnlyNonMatchingLanguageVersionRangeMatched() throws Exception {
+            final VulnerableSoftware nodeRange = new VulnerableSoftwareBuilder()
+                    .part(Part.APPLICATION).vendor("microsoft").product("msal")
+                    .targetSw("node.js").versionEndExcluding("2.0.0").vulnerable(true).build();
+            final VulnerableSoftware javaRange = new VulnerableSoftwareBuilder()
+                    .part(Part.APPLICATION).vendor("microsoft").product("msal")
+                    .targetSw("java").versionEndExcluding("1.15.0").vulnerable(true).build();
+            final Vulnerability cve = new Vulnerability("CVE-2024-35255");
+            cve.addVulnerableSoftware(nodeRange);
+            cve.addVulnerableSoftware(javaRange);
+            cve.setMatchedVulnerableSoftware(nodeRange);
+
+            final Dependency safeJava = analyze(
+                    Ecosystem.JAVA, new CpeIdentifier("microsoft", "msal", "1.23.1", Confidence.HIGHEST), List.of(cve));
+            assertEquals(List.of(), names(safeJava));
+
+            final Dependency vulnJava = analyze(
+                    Ecosystem.JAVA, new CpeIdentifier("microsoft", "msal", "1.14.0", Confidence.HIGHEST), List.of(cve));
+            assertEquals(List.of("CVE-2024-35255"), names(vulnJava));
+            final Vulnerability reported = vulnJava.getVulnerabilities().iterator().next();
+            assertNotNull(reported.getMatchedVulnerableSoftware());
+            assertEquals("java", reported.getMatchedVulnerableSoftware().getTargetSw());
+            // Verify cached original Vulnerability was not mutated
+            assertEquals(nodeRange, cve.getMatchedVulnerableSoftware());
+        }
+
+        @Test
+        void dropsVulnerabilityWhenOnlyUnrelatedProductWildcardSurvives() throws Exception {
+            final VulnerableSoftware grpcGo = new VulnerableSoftwareBuilder()
+                    .part(Part.APPLICATION).vendor("grpc").product("grpc")
+                    .targetSw("go").versionEndExcluding("1.79.3").vulnerable(true).build();
+            final VulnerableSoftware unrelatedProduct = new VulnerableSoftwareBuilder()
+                    .part(Part.APPLICATION).vendor("other").product("other_tool")
+                    .targetSw("*").vulnerable(true).build();
+            final Vulnerability cve = new Vulnerability("CVE-2026-33186");
+            cve.addVulnerableSoftware(grpcGo);
+            cve.addVulnerableSoftware(unrelatedProduct);
+            cve.setMatchedVulnerableSoftware(grpcGo);
+
+            final Dependency javaGrpc = analyze(
+                    Ecosystem.JAVA, new CpeIdentifier("grpc", "grpc", "1.71.0", Confidence.HIGHEST), List.of(cve));
+            assertEquals(List.of(), names(javaGrpc));
+        }
+
+        @Test
+        void recomputedMatchIsDeterministicRegardlessOfInsertionOrder() throws Exception {
+            final VulnerableSoftware pythonVs = new VulnerableSoftwareBuilder()
+                    .part(Part.APPLICATION).vendor("vendor").product("product")
+                    .targetSw("python").vulnerable(true).build();
+            final VulnerableSoftware javaVs = new VulnerableSoftwareBuilder()
+                    .part(Part.APPLICATION).vendor("vendor").product("product")
+                    .targetSw("java").versionEndExcluding("2.0.0").vulnerable(true).build();
+            final VulnerableSoftware wildcardVs = new VulnerableSoftwareBuilder()
+                    .part(Part.APPLICATION).vendor("vendor").product("product")
+                    .targetSw("*").versionEndExcluding("3.0.0").vulnerable(true).build();
+
+            final CpeIdentifier id = new CpeIdentifier("vendor", "product", "1.0.0", Confidence.HIGHEST);
+
+            final Vulnerability orderA = new Vulnerability("CVE-2026-0001");
+            orderA.addVulnerableSoftware(pythonVs);
+            orderA.addVulnerableSoftware(javaVs);
+            orderA.addVulnerableSoftware(wildcardVs);
+            orderA.setMatchedVulnerableSoftware(pythonVs);
+
+            final Vulnerability orderB = new Vulnerability("CVE-2026-0001");
+            final Set<VulnerableSoftware> reversed = new LinkedHashSet<>(List.of(wildcardVs, javaVs, pythonVs));
+            reversed.forEach(orderB::addVulnerableSoftware);
+            orderB.setMatchedVulnerableSoftware(pythonVs);
+
+            final Dependency depA = analyze(Ecosystem.JAVA, id, List.of(orderA));
+            final Dependency depB = analyze(Ecosystem.JAVA, id, List.of(orderB));
+            assertEquals(
+                    depA.getVulnerabilities().iterator().next().getMatchedVulnerableSoftware(),
+                    depB.getVulnerabilities().iterator().next().getMatchedVulnerableSoftware());
+        }
+
+        @Test
+        void filtersSuppressedIdentifiersByEcosystemAsWell() throws Exception {
+            final CpeIdentifier identifier = new CpeIdentifier("jmespath", "jmespath", "1.0.1", Confidence.HIGHEST);
+            final Vulnerability rubyCve = new Vulnerability("CVE-2022-32511");
+            final VulnerableSoftware rubyVs = new VulnerableSoftwareBuilder()
+                    .part(Part.APPLICATION).vendor("jmespath").product("jmespath")
+                    .targetSw("ruby").vulnerable(true).build();
+            rubyCve.addVulnerableSoftware(rubyVs);
+            rubyCve.setMatchedVulnerableSoftware(rubyVs);
+
+            when(cveDB.getVulnerabilities(identifier.getCpe())).thenReturn(List.of(rubyCve));
+            when(cveDB.getVulnerabilities(eq(identifier.getCpe()), any())).thenCallRealMethod();
+            final Dependency dependency = new Dependency(true);
+            dependency.setEcosystem(Ecosystem.PYTHON);
+            dependency.addSuppressedIdentifier(identifier);
+
+            new NvdCveAnalyzer().analyzeDependency(dependency, engine);
+            assertEquals(List.of(), new ArrayList<>(dependency.getSuppressedVulnerabilities()));
         }
     }
 
@@ -139,8 +270,12 @@ class NvdCveAnalyzerTest {
     }
 
     private Dependency analyze(String ecosystem, List<Vulnerability> vulnerabilities) throws Exception {
-        final CpeIdentifier identifier = new CpeIdentifier("vendor", "product", "1.0", Confidence.HIGHEST);
+        return analyze(ecosystem, new CpeIdentifier("vendor", "product", "1.0", Confidence.HIGHEST), vulnerabilities);
+    }
+
+    private Dependency analyze(String ecosystem, CpeIdentifier identifier, List<Vulnerability> vulnerabilities) throws Exception {
         when(cveDB.getVulnerabilities(identifier.getCpe())).thenReturn(vulnerabilities);
+        when(cveDB.getVulnerabilities(eq(identifier.getCpe()), any())).thenCallRealMethod();
         final Dependency dependency = new Dependency(true);
         dependency.setEcosystem(ecosystem);
         dependency.addVulnerableSoftwareIdentifier(identifier);
