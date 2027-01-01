@@ -28,6 +28,8 @@ import org.owasp.dependencycheck.data.nvd.ecosystem.Ecosystem;
 import org.owasp.dependencycheck.dependency.Dependency;
 
 import java.io.File;
+import java.util.Set;
+import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -132,6 +134,32 @@ class PinnedMavenInstallAnalyzerTest extends BaseDBTestCase {
                 }
             }
             assertTrue(found, "Expected to find com.google.errorprone:error_prone_annotations:2.3.4");
+        }
+    }
+
+    /**
+     * Tests that the analyzer correctly pulls dependencies out of a pinned v4 {@code maven_install.json}, where the
+     * artifacts are records that start with a Gradle style coordinate.
+     */
+    @Test
+    void testAnalyzePinnedInstallJsonV4() throws Exception {
+        try (Engine engine = new Engine(getSettings())) {
+            final Dependency result = new Dependency(BaseTest.getResourceAsFile(this, "maven_install_v4.json"));
+            engine.addDependency(result);
+            analyzer.analyze(result, engine);
+            assertFalse(ArrayUtils.contains(engine.getDependencies(), result));
+
+            final Set<String> purls = new TreeSet<>();
+            for (Dependency d : engine.getDependencies()) {
+                assertEquals(Ecosystem.JAVA, d.getEcosystem());
+                d.getSoftwareIdentifiers().forEach(id -> purls.add(id.getValue()));
+            }
+            assertEquals(Set.of(
+                    "pkg:maven/androidx.activity/activity@1.13.0?type=aar",
+                    "pkg:maven/com.google.code.findbugs/jsr305@3.0.2",
+                    "pkg:maven/com.google.protobuf/protoc@3.21.12?classifier=linux-x86_64&type=exe",
+                    "pkg:maven/io.netty/netty-tcnative-boringssl-static@2.0.61.Final?classifier=linux-x86_64"
+            ), purls);
         }
     }
 
