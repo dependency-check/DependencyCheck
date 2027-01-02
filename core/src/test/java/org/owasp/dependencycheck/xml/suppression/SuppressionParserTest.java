@@ -127,7 +127,7 @@ class SuppressionParserTest extends BaseTest {
         assertEquals(1, filteredSuppressions.size());
         SuppressionRule rule = filteredSuppressions.get(0);
 
-        Instant expectedTime = LocalDate.of(2046, 1, 1)
+        Instant expectedTime = LocalDate.of(9999, 1, 1)
                 .atStartOfDay(ZoneOffset.UTC)
                 .toInstant();
         assertEquals(expectedTime, rule.getUntil().toInstant());
@@ -143,14 +143,14 @@ class SuppressionParserTest extends BaseTest {
         SuppressionParser instance = new SuppressionParser();
         List<SuppressionRule> suppressionRules = instance.parseSuppressionRules(file);
 
-        // CVE-2013-1339 in test xml has attribute {code (until="2027-01-01Z")} set and is present in  suppressionGroup.
+        // CVE-2013-1339 in test xml has attribute {code (until="9999-03-25Z")} set and is present in  suppressionGroup.
         List<SuppressionRule> filteredSuppressions = suppressionRules.stream().
                 filter(s -> s.getCve().contains("CVE-2013-1339"))
                 .collect(Collectors.toList());
         assertEquals(1, filteredSuppressions.size());
         SuppressionRule rule = filteredSuppressions.get(0);
 
-        Instant expectedTime = LocalDate.of(2027, 1, 1)
+        Instant expectedTime = LocalDate.of(9999, 3, 25)
                 .atStartOfDay(ZoneOffset.UTC)
                 .toInstant();
         assertEquals(expectedTime, rule.getUntil().toInstant());
