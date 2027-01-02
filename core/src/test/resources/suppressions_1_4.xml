@@ -39,7 +39,7 @@
     </suppress>
 
     <!-- Suppression can be provided in groups -->
-    <suppressionGroup name="Temporary Suppressions" until="2046-01-01Z" base="true">
+    <suppressionGroup name="Temporary Suppressions" until="9999-01-01Z" base="true">
         <!-- Suppression has no attributes set and should inherit those from the group -->
         <notes>Temporary Suppressions to be reexamined later</notes>
         <suppress>
@@ -48,7 +48,7 @@
             <cve>CVE-2013-1338</cve>
         </suppress>
         <!-- Suppression has attributes set which should override those provided in the group -->
-        <suppress until="2027-01-01Z" base="false">
+        <suppress until="9999-03-25Z" base="false">
             <notes><![CDATA[This suppresses a specific cve for any dependency in any directory that has the specified sha1 checksum. If current date is not yet on or beyond 1 Jan 2014]]></notes>
             <sha1>384FAA82E193D4E4B0546059CA09572654BC3970</sha1>
             <cve>CVE-2013-1339</cve>
