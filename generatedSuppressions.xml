@@ -2419,3 +2419,10 @@
     <packageUrl regex="true">^pkg:pypi/triton@.*$</packageUrl>
     <cpe regex="true">cpe:/a:triton_project:triton(:.*)?$</cpe>
 </suppress>
+<suppress base="true">
+    <notes><![CDATA[
+    FP per issue #9059: jruby-openssl is distributed within a gem rather than on Maven Central, and has its own CPE.
+    ]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.jruby\.openssl/jruby-openssl@.*$</packageUrl>
+    <cpe regex="true">cpe:/a:jruby:jruby(:.*)?$</cpe>
+</suppress>
